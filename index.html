@@ -135,7 +135,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.tm.b .tid{flex-direction:row}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}.mybar{justify-content:flex-start}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261213c';</script>
+const DATA_V='20261213d';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -376,8 +376,8 @@ function loadAll(){return GALL||(GALL=loadDecs(M.decades).then(a=>a.flat()))}
 /* games before 1949-50 (mcubed.net + NCAA brackets): Rivalries only */
 let GEARLY=null;function loadEarly(){return GEARLY||(GEARLY=J('games/early.json').catch(()=>({others:[],g:[]})))}
 /* seasons before 1949-50 (Sports-Reference school pages): Team history and Season */
-const ESX={},EYRS={};let ESP=null;
-function loadES(){return ESP||(ESP=J('early_seasons.json').then(rs=>{for(const r of rs){r.cl=r.cl||0;ESX[r.id+'|'+r.s]=r;(EYRS[r.id]=EYRS[r.id]||[]).push(r.s)}}).catch(e=>console.warn(e)))}
+const ESX={},EYRS={};let ESP=null,EFIRST=null;
+function loadES(){return ESP||(ESP=J('early_seasons.json').then(rs=>{for(const r of rs){r.cl=r.cl||0;ESX[r.id+'|'+r.s]=r;(EYRS[r.id]=EYRS[r.id]||[]).push(r.s);EFIRST=Math.min(EFIRST??r.s,r.s)}}).catch(e=>console.warn(e)))}
 const allYears=id=>[...(EYRS[id]||[]),...(YRS[id]||[])];
 const seasonRow=(id,y)=>SX[id+'|'+y]||ESX[id+'|'+y];
 function yearOptsAll(sel,id){sel.innerHTML=[...allYears(id)].reverse().map(y=>`<option value="${y}">${sl(y)}</option>`).join('')}
@@ -901,7 +901,7 @@ function drawDream(withOdds){
 let COS=null;
 function coachIndex(){
   if(COS)return COS;const A={};
-  for(const r of S){if(!r.co)continue;const lead=r.co.reduce((a,b)=>b[1]+b[2]>a[1]+a[2]?b:a);
+  for(const r of [...Object.values(ESX),...S]){if(!r.co)continue;const lead=r.co.reduce((a,b)=>b[1]+b[2]>a[1]+a[2]?b:a);
     for(const c of r.co){const a=A[c[0]]=A[c[0]]||{nm:c[0],w:0,l:0,n:0,t:0,f4:0,apps:0,elo:0,ne:0,teams:new Set(),rows:[]};a.w+=c[1];a.l+=c[2];a.n++;a.teams.add(r.id);a.rows.push([r,c]);
       if(c===lead){if(r.nr)a.apps++;if(r.nr>=6)a.f4++;if(r.nr===8)a.t++;if(r.e1!=null){a.elo+=r.e1;a.ne++}}}}
   COS=Object.values(A);for(const a of COS){a.pct=a.w/Math.max(1,a.w+a.l);a.avg=a.ne?a.elo/a.ne:null;a.first=Math.min(...a.rows.map(x=>x[0].s));a.last=Math.max(...a.rows.map(x=>x[0].s))}
@@ -910,7 +910,8 @@ function coachIndex(){
 function setupCo(){teamOptions($('cTeam'));$('cQ').oninput=drawCo;$('cTeam').onchange=$('cMin').onchange=drawCo;seg('cSort',drawCo);
   $('cTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)go('coaches/'+encodeURIComponent(tr.dataset.c))};
   $('cSeas').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)}}
-function routeCo(p){
+function routeCo(p){loadES().then(()=>drawCoach(p))}
+function drawCoach(p){
   coachIndex();const nm=p[0];const a=nm&&COS.find(x=>x.nm===nm);
   $('cBoard').hidden=$('cDet').hidden=!a;
   if(a){const main=[...a.teams].map(id=>[id,a.rows.filter(x=>x[0].id===id).length]).sort((x,y)=>y[1]-x[1])[0][0];
@@ -924,7 +925,7 @@ function routeCo(p){
 function drawCo(){
   coachIndex();const q=$('cQ').value.trim().toLowerCase(),tm=$('cTeam').value,mn=+$('cMin').value,k=segv('cSort');
   const rows=COS.filter(a=>a.n>=mn&&(!q||a.nm.toLowerCase().includes(q))&&(!tm||a.teams.has(tm))).sort((a,b)=>(k==='elo'?(b.avg||0)-(a.avg||0):b[k]-a[k])||b.w-a.w).slice(0,150);
-  $('cNote').textContent=`${rows.length===150?'Top 150 of ':''}${COS.filter(a=>a.n>=mn).length} coaches with ${mn}+ seasons in Sports-Reference's coach records (${sl(M.firstSeason)} on). NCAA results count for the coach who led the team most that season. Tap a row for season by season.`;
+  $('cNote').textContent=`${rows.length===150?'Top 150 of ':''}${COS.filter(a=>a.n>=mn).length} coaches with ${mn}+ seasons in Sports-Reference's records, back to each program's first season. Avg Elo counts only seasons from ${sl(M.firstGames)} on. NCAA results count for the coach who led the team most that season. Tap a row for season by season.`;
   $('cTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Coach</th><th class="l">Teams</th><th>Seasons</th><th>Record</th><th>Win %</th><th>NCAA</th><th>Final Fours</th><th>Titles</th><th>Avg Elo</th></tr></thead><tbody>${rows.map((a,i)=>`<tr data-c="${esc(a.nm)}"><td>${i+1}</td><td class="l">${esc(a.nm)}</td><td class="l">${[...a.teams].slice(0,4).map(id=>logo(id)).join('')}${a.teams.size>4?'+'+(a.teams.size-4):''}</td><td>${a.n}</td><td>${a.w}–${a.l}</td><td>${(a.pct*100).toFixed(1)}%</td><td>${a.apps}</td><td>${a.f4}</td><td>${a.t}</td><td>${a.avg?Math.round(a.avg):'—'}</td></tr>`).join('')}</tbody>`;
 }
 
@@ -971,17 +972,19 @@ function drawRv(all,A,B){
 const RKCAT=[['w','Wins'],['pct','Win %'],['t','Titles'],['f4','Final Fours'],['s16','Sweet 16s'],['apps','NCAA trips'],['nw','NCAA wins'],['one','Weeks AP #1'],['apw','Weeks ranked'],['peak','Peak Elo'],['avg','Avg Elo']];
 let rkSort='avgRank';
 function setupRk(){rangeOptions($('kFrom'),$('kTo'),M.firstSeason,M.lastSeason);$('kFrom').onchange=$('kTo').onchange=$('kPow').onchange=()=>go(`rankings/${$('kFrom').value}-${$('kTo').value}`);
-  rangePresets($('kPresets'),$('kFrom'),$('kTo'),()=>go(`rankings/${$('kFrom').value}-${$('kTo').value}`),[[0,9999,'All-time'],[1986,9999,'Shot-clock era'],[2001,9999,'Since 2000–01'],[M.lastSeason-10,9999,'Last 10 seasons'],[1951,1985,'1950–51 to 1984–85']]);
+  rangePresets($('kPresets'),$('kFrom'),$('kTo'),()=>go(`rankings/${$('kFrom').value}-${$('kTo').value}`),[[0,9999,'All-time'],[1986,9999,'Shot-clock era'],[2001,9999,'Since 2000–01'],[M.lastSeason-10,9999,'Last 10 seasons'],[1951,1985,'1950–51 to 1984–85'],[0,1949,'Before 1949–50']]);
   $('kTbl').onclick=e=>{const th=e.target.closest('th[data-k]');if(th){rkSort=th.dataset.k;drawRk();return}const tr=e.target.closest('tr[data-id]');if(tr)go('team/'+tr.dataset.id)}}
-function routeRk(p){if(p[0]){const [f,t]=p[0].split('-');$('kFrom').value=Math.max(+f,M.firstSeason);$('kTo').value=Math.min(+t,M.lastSeason)}drawRk()}
+function routeRk(p){loadES().then(()=>{const first=EFIRST??M.firstSeason;
+  if(+$('kFrom').options[0].value!==first)rangeOptions($('kFrom'),$('kTo'),first,M.lastSeason,first);
+  if(p[0]){const [f,t]=p[0].split('-');$('kFrom').value=Math.max(+f,first);$('kTo').value=Math.min(+t,M.lastSeason)}drawRk()})}
 function drawRk(){
   const f=+$('kFrom').value,t=+$('kTo').value,pow=$('kPow').checked;
-  const rows=T.filter(x=>x.active&&(!pow||POW.includes(x.cf))).map(x=>{const s=teamSummary(x.id,f,t);return{id:x.id,...s,pct:s.w/Math.max(1,s.w+s.l),nw:s.nw}}).filter(r=>r.n>0);
+  const rows=T.filter(x=>x.active&&(!pow||POW.includes(x.cf))).map(x=>{const s=teamSummary(x.id,f,t,true);return{id:x.id,...s,pct:s.w/Math.max(1,s.w+s.l),nw:s.nw}}).filter(r=>r.n>0);
   for(const [k] of RKCAT){const sorted=[...rows].sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));let prev=null,rank=0;sorted.forEach((r,i)=>{const v=r[k]??-1e9;if(v!==prev){rank=i+1;prev=v}r['rk_'+k]=rank})}
   for(const r of rows)r.avgRank=RKCAT.reduce((a,[k])=>a+r['rk_'+k],0)/RKCAT.length;
   rows.sort(rkSort==='avgRank'?(a,b)=>a.avgRank-b.avgRank:(a,b)=>(b[rkSort]??-1e9)-(a[rkSort]??-1e9));
   const fv=(k,v)=>v==null?'—':k==='pct'?(v*100).toFixed(1)+'%':k==='peak'||k==='avg'?Math.round(v):v;
-  $('kNote').textContent=`${rows.length} programs in Division I today${pow?' in the power conferences':''}, ${sl(f)} to ${sl(t)}. The small number under each figure is the program's rank in that category; the table is ordered by the average of those ranks unless you tap a column. Elo categories count only seasons with game data (${sl(M.firstGames)} on). The idea of an average rank across categories is Winsipedia's; every number here is computed from this site's own data.`;
+  $('kNote').textContent=`${rows.length} programs in Division I today${pow?' in the power conferences':''}, ${sl(f)} to ${sl(t)}. The small number under each figure is the program's rank in that category; the table is ordered by the average of those ranks unless you tap a column. Seasons before 1949–50 count for record, titles, NCAA and AP, from Sports-Reference's school pages; Elo categories count only seasons with game data (${sl(M.firstGames)} on). The idea of an average rank across categories is Winsipedia's; every number here is computed from this site's own data.`;
   $('kTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Program</th><th data-k="avgRank">Avg rank</th>${RKCAT.map(([k,l])=>`<th data-k="${k}">${l}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,150).map((r,i)=>`<tr data-id="${r.id}"${mine(r.id)}><td>${i+1}</td><td class="l">${tlink(r.id)}</td><td><b>${r.avgRank.toFixed(1)}</b></td>${RKCAT.map(([k])=>`<td>${fv(k,r[k])}<div class="note" style="margin:0;font-size:11px">${r['rk_'+k]}</div></td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 
