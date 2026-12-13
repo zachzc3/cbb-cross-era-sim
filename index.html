@@ -133,7 +133,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.tm.b .tid{flex-direction:row}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}.mybar{justify-content:flex-start}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261213a';</script>
+const DATA_V='20261213b';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -336,7 +336,7 @@ const DATA_V='20261213a';</script>
 </div></main>
 
 <footer class="band"><div class="wrap">
-<p>Game results: 2002–03 on from ESPN's public scoreboard; earlier seasons from <a href="https://www.sports-reference.com/cbb/">Sports-Reference</a>'s daily scoreboards. Season ratings (SRS), AP polls, head coaches and NCAA Tournament brackets from Sports-Reference. Team logos and colors from ESPN. Elo ratings and simulations are computed for this page. Not affiliated with the NCAA, ESPN or Sports-Reference. Companion to the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>, the <a href="https://zachzc3.github.io/nba-cross-era-sim/">NBA</a> and <a href="https://zachzc3.github.io/nfl-cross-era-sim/">NFL</a> simulators.</p>
+<p>Game results: 2002–03 on from ESPN's public scoreboard; earlier seasons from <a href="https://www.sports-reference.com/cbb/">Sports-Reference</a>'s daily scoreboards. Season ratings (SRS), AP polls, head coaches and NCAA Tournament brackets from Sports-Reference. Rivalry games before 1949–50 from <a href="https://mcubed.net/ncaab/series/notes.shtml">mcubed.net</a>'s series records, compiled from schools' media guides. Team logos and colors from ESPN. Elo ratings and simulations are computed for this page. Not affiliated with the NCAA, ESPN or Sports-Reference. Companion to the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>, the <a href="https://zachzc3.github.io/nba-cross-era-sim/">NBA</a> and <a href="https://zachzc3.github.io/nfl-cross-era-sim/">NFL</a> simulators.</p>
 </div></footer>
 
 <script>
@@ -371,10 +371,12 @@ const GD={};let GALL=null;
 const decOf=y=>Math.floor((y-1)/10)*10;
 function loadDecs(decs){return Promise.all(decs.filter(d=>M.decades.includes(d)).map(d=>{if(!GD[d]){const p=J('games/'+d+'.json').then(v=>(p._v=v,v));GD[d]=p}return GD[d]}))}
 function loadAll(){return GALL||(GALL=loadDecs(M.decades).then(a=>a.flat()))}
+/* games before 1949-50 (mcubed.net + NCAA brackets): Rivalries only */
+let GEARLY=null;function loadEarly(){return GEARLY||(GEARLY=J('games/early.json').catch(()=>[]))}
 function gTeam(i){return i>=0?T[i].id:'~'+M.others[-1-i]}
 const seasonOfD=d=>{const y=Math.floor(d/10000),m=Math.floor(d/100)%100;return m>=7?y+1:y};
 const fmtD=d=>{const s=String(d);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
-const fmtDY=d=>{const s=String(d);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const fmtDY=d=>{const s=String(d);if(d%10000===0)return sl(d/10000)+' season';if(d%100===0)return new Date(+s.slice(0,4),+s.slice(4,6)-1,1).toLocaleDateString('en-US',{month:'short',year:'numeric'});return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 const oppName=id=>id[0]==='~'?`<span style="color:var(--mute)">${esc(id.slice(1))}</span>`:tlink(id);
 const KIND={n:'NCAA',i:'NIT',p:'Postseason',c:'Conf. tourn.'};
 const kindBadge=k=>k&&KIND[k]?`<span class="badge ${k}">${KIND[k]}</span>`:'';
@@ -400,7 +402,7 @@ function route(){
   const parts=location.hash.slice(1).split('/').map(decodeURIComponent);let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
   for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  $('h1').textContent=H1[v];$('lede').textContent=LEDE[v]||'';
+  $('h1').textContent=H1[v];$('lede').innerHTML=LEDE[v]||'';
   ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,ap:routeAp,ncaa:routeNcaa,dream:routeDream,coaches:routeCo,rivals:routeRv,rankings:routeRk,conf:routeConf,upsets:routeUp})[v](parts.slice(1));
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
@@ -414,7 +416,7 @@ function init(){
   ncaa:`Every bracket from ${yrs[0]} to ${yrs[yrs.length-1]}: what happened, a one-off replay, and the odds from 10,000 reruns with each team's rating going in.`,
   dream:'Seed the best team-seasons ever into one bracket and play it out. Change the field, the era or the rating that seeds it.',
   coaches:'Every Division I head coach in the seasons on this site, with records, NCAA Tournament runs and the Elo of their teams.',
-  rivals:'Any two programs, every game between them in this site’s data: the series, postseason meetings, streaks and blowouts.',
+  rivals:'Any two programs, every game between them in this site’s data: the series, postseason meetings, streaks and blowouts. Games before 1949–50 come from <a href="https://mcubed.net/ncaab/series/notes.shtml">mcubed.net</a>, typed in from schools’ media guides. It covers every game for schools in today’s ACC, Big 12, Big East, Big Ten, SEC, Pac-12, Mountain West, Atlantic 10, Big West and American, so older games between two schools outside those leagues are missing.',
   rankings:'Programs ranked in eleven categories over any span of seasons, and by their average rank across them.',
   conf:'Every conference’s strength in any season, and how the power leagues have risen and fallen.',
   upsets:'The games Elo was surest about, and got wrong, and the seeds that busted brackets.'};
@@ -896,7 +898,7 @@ function setupRv(){
 function routeRv(p){
   const A=TM[p[0]]?p[0]:(MY||'duke'),B=TM[p[1]]&&p[1]!==A?p[1]:(A==='north-carolina'?'duke':'north-carolina');
   $('rA').value=A;$('rB').value=B;$('rLoad').textContent='Loading every game…';
-  loadAll().then(all=>{$('rLoad').textContent='';drawRv(all,A,B)});
+  Promise.all([loadEarly(),loadAll()]).then(([e,all])=>{$('rLoad').textContent='';drawRv(e.concat(all),A,B)});
 }
 function drawRv(all,A,B){
   const ia=T.findIndex(t=>t.id===A),ib=T.findIndex(t=>t.id===B);
