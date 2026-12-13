@@ -212,7 +212,7 @@ for ys, p in POLLS.items():
 
 ROW = re.compile(r'<tr[^>]*>(.*?)</tr>', re.S)
 CELL = re.compile(r'data-stat="([^"]+)"[^>]*>(.*?)</t[dh]>', re.S)
-srows, no_page = [], []
+srows, no_page, NCROWS = [], [], []  # NCROWS: (cf, season, w, l, cw, cl) for every season, for the conference chart
 for t in T:
     path = os.path.join(raw, 'sr', 'schools', t['id'] + '.html')
     if not os.path.exists(path):
@@ -225,10 +225,14 @@ for t in T:
         if not m or not c.get('wins', '').isdigit():
             continue
         y = int(m.group(1)) + 1
-        if y > LAST or y in seen:
+        if y in seen:
             continue
         seen.add(y)
         txt = lambda k: html.unescape(re.sub(r'<[^>]+>', '', c.get(k, ''))).strip()
+        if c.get('wins_conf', '').isdigit() and c.get('losses_conf', '').isdigit():
+            NCROWS.append((txt('conf_abbr'), y, int(c['wins']), int(c['losses']), int(c['wins_conf']), int(c['losses_conf'])))
+        if y > LAST:
+            continue
         r = dict(id=t['id'], s=y, nm=t['nm'], cf=txt('conf_abbr'), w=int(c['wins']), l=int(c['losses']))
         if c.get('wins_conf', '').isdigit():
             r['cw'], r['cl'] = int(c['wins_conf']), int(c['losses_conf'])
@@ -252,3 +256,27 @@ print(len(recs), 'mcubed lines with two site teams;', dup, 'duplicates merged;',
       'games in only one school\'s guide;', added, 'NCAA bracket games added;', len(out), 'games',
       seasons[:1], 'to', seasons[-1:])
 print('top unmatched opponent names:', unmatched.most_common(60))
+
+# ---------------- non-conference records of today's power conferences, every season ----------------
+# Each league is traced through its earlier names. Every season uses the same measure: members'
+# overall record minus their conference record, from Sports-Reference's school pages.
+def lineage(cf, y):
+    if not cf: return None
+    if cf.startswith('Big Ten') or cf == 'Western': return 'Big Ten'
+    if cf.startswith(('PCC', 'Pac-')) or cf == 'AAWU': return 'Pac-12'
+    if cf in ('Big 6', 'Big 7', 'Big 8') or cf.startswith('Big 12') or (cf == 'MVC' and y <= 1928): return 'Big 12'
+    if cf.startswith('SEC'): return 'SEC'
+    if cf.startswith('ACC') or (cf == 'Southern' and y <= 1953): return 'ACC'
+    if cf.startswith('Big East'): return 'Big East'
+    return None
+
+
+NCR = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0, collections.Counter()]))
+for cf, y, w, l, cw, cl in NCROWS:
+    lg = lineage(cf, y)
+    if lg:
+        x = NCR[lg][y]; x[0] += w - cw; x[1] += l - cl; x[2][cf] += 1
+out_nc = {lg: {y: [x[0], x[1], x[2].most_common(1)[0][0]] for y, x in sorted(NCR[lg].items()) if x[0] + x[1] >= 10} for lg in NCR}
+with open(os.path.join(site, 'conf_nonconf.json'), 'w', encoding='utf-8') as f:
+    json.dump(out_nc, f, separators=(',', ':'))
+print('non-conference records:', {lg: (min(v), max(v), len(v)) for lg, v in out_nc.items()})
