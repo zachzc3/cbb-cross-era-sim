@@ -78,6 +78,7 @@ if miss:
 
 LINE = re.compile(r"<span class='hovl'>\s*\((HOME|AWAY|N)\)\s+(\d{4})/(\d\d|\?\?)/(\d\d|\?\?)\s+(.+?)\s+(\d+)\s+-\s+(.+?)\s+(\d+)\s+<b><font[^>]*>\s*([WLT])\s*</font></b>(.*?)</span>")
 unmatched = collections.Counter()
+others_recs = []  # games against schools that aren't on the site: only one copy exists
 recs = []  # (season, date, me, opp, my pts, opp pts, loc, kind, page code)
 for code, me in CODE.items():
     d = os.path.join(raw, 'mcubed', code)
@@ -96,7 +97,7 @@ for code, me in CODE.items():
             opp = CODE.get(link.group(1)) if link else lookup(opp_name)
             if not opp:
                 unmatched[opp_name] += 1
-                continue
+                opp = '~' + opp_name
             if opp == me:
                 continue
             if mm == '??':
@@ -109,7 +110,7 @@ for code, me in CODE.items():
             if tm:
                 ev = tm.group(1)
                 kind = 'n' if 'NCAA' in ev else 'i' if ('NIT' in ev or 'National Invitation' in ev) else 'c' if 'Tournament' in ev else 'p'
-            recs.append((season, date, me, opp, int(ms), int(os_), loc, kind, code))
+            (others_recs if opp[0] == '~' else recs).append((season, date, me, opp, int(ms), int(os_), loc, kind, code))
 
 # NCAA Tournament games from the brackets, used to tag and to fill in
 NC = json.load(open(os.path.join(site, 'ncaa.json'), encoding='utf-8'))
@@ -170,10 +171,83 @@ for (y, pair), gs in ncaa.items():
         out.append([dt, IDX[a], IDX[b], ap, bp, 1, 'n', 0, 0, None, None, None])
         added += 1
 
+OTH = {}
+for season, date, me, opp, ms, os_, loc, kind, code in others_recs:
+    o = -1 - OTH.setdefault(opp[1:], len(OTH))
+    h, a, hs, as_ = (IDX[me], o, ms, os_) if loc != 'AWAY' else (o, IDX[me], os_, ms)
+    out.append([date, h, a, hs, as_, 1 if loc == 'N' else 0, kind, 0, 0, None, None, None])
+
 out.sort(key=lambda r: (r[0], r[1]))
 seasons = sorted({r[0] // 10000 + (1 if r[0] // 100 % 100 >= 7 else 0) for r in out})
 with open(os.path.join(site, 'games', 'early.json'), 'w', encoding='utf-8') as f:
-    json.dump(out, f, separators=(',', ':'))
+    json.dump({'others': list(OTH), 'g': out}, f, separators=(',', ':'))
+
+# ---------------- seasons before 1949-50, from Sports-Reference school pages ----------------
+# NCAA results scored as build.py does: 8 title, 7 runner-up, 6 Final Four, 5 Elite Eight ...
+RES = {}
+for ys, b in NC.items():
+    y = int(ys)
+    if y > LAST:
+        continue
+    lost, wins, losses, seed = {}, collections.Counter(), collections.Counter(), {}
+    for g in b['games']:
+        seed.setdefault(g[3], g[2]); seed.setdefault(g[6], g[5])
+        if g[10] == 'x':
+            continue
+        wins[g[3]] += 1; losses[g[6]] += 1
+        lost[g[6]] = 1 if g[1] < 0 else max(2, 7 - (b['mx'] - g[1]))
+    for t in seed:
+        RES[(t, y)] = [seed[t], 8 if t == b['champ'] else lost.get(t, 0), wins[t], losses[t]]
+POLLS = json.load(open(os.path.join(site, 'polls.json'), encoding='utf-8'))
+APS = {}
+for ys, p in POLLS.items():
+    y = int(ys)
+    if y > LAST:
+        continue
+    fin = len(p['w']) - 1 if p['w'] and p['w'][-1].lower()[:4] in ('fina', 'post') else None
+    for t, rk in p['r'].items():
+        on = [x for x in rk if x]
+        APS[(t, y)] = dict(ap0=rk[0] if p['w'] and p['w'][0].lower().startswith('pre') else 0, ap=rk[fin] if fin is not None and len(rk) > fin else 0,
+                           apb=min(on) if on else 0, ap1=sum(1 for x in rk if x == 1), apw=len(on))
+
+ROW = re.compile(r'<tr[^>]*>(.*?)</tr>', re.S)
+CELL = re.compile(r'data-stat="([^"]+)"[^>]*>(.*?)</t[dh]>', re.S)
+srows, no_page = [], []
+for t in T:
+    path = os.path.join(raw, 'sr', 'schools', t['id'] + '.html')
+    if not os.path.exists(path):
+        no_page.append(t['id'])
+        continue
+    seen = set()
+    for row in ROW.findall(open(path, encoding='utf-8').read()):
+        c = dict(CELL.findall(row))
+        m = re.search(r'>(\d{4})-(\d\d)<', c.get('season', ''))
+        if not m or not c.get('wins', '').isdigit():
+            continue
+        y = int(m.group(1)) + 1
+        if y > LAST or y in seen:
+            continue
+        seen.add(y)
+        txt = lambda k: html.unescape(re.sub(r'<[^>]+>', '', c.get(k, ''))).strip()
+        r = dict(id=t['id'], s=y, nm=t['nm'], cf=txt('conf_abbr'), w=int(c['wins']), l=int(c['losses']))
+        if c.get('wins_conf', '').isdigit():
+            r['cw'], r['cl'] = int(c['wins_conf']), int(c['losses_conf'])
+        for k, k2 in (('pts_per_g', 'pf'), ('opp_pts_per_g', 'pa')):
+            try: r[k2] = float(txt(k))
+            except ValueError: pass
+        co = re.findall(r'([^,()]+?)\s*\((\d+)-(\d+)\)', txt('coaches'))
+        if co:
+            r['co'] = [[n.strip(), int(w), int(l)] for n, w, l in co]
+        if (t['id'], y) in APS: r.update(APS[(t['id'], y)])
+        n = RES.get((t['id'], y))
+        if n: r.update(sd=n[0], nr=n[1], nw=n[2], nl=n[3])
+        srows.append({k: v for k, v in r.items() if v not in (None, '', 0) or k in ('w', 'l', 'cw', 'cl')})
+srows.sort(key=lambda r: (r['id'], r['s']))
+with open(os.path.join(site, 'early_seasons.json'), 'w', encoding='utf-8') as f:
+    json.dump(srows, f, separators=(',', ':'))
+titles = collections.Counter(r['id'] for r in srows if r.get('nr') == 8)
+print(len(srows), 'early seasons for', len({r['id'] for r in srows}), 'programs; no school page for', len(no_page),
+      '; titles', sum(titles.values()), 'first season', min((r['s'] for r in srows), default=None))
 print(len(recs), 'mcubed lines with two site teams;', dup, 'duplicates merged;', only_one,
       'games in only one school\'s guide;', added, 'NCAA bracket games added;', len(out), 'games',
       seasons[:1], 'to', seasons[-1:])

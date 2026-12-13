@@ -18,6 +18,8 @@ h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
 h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
 .lede{color:var(--mute);margin:0;max-width:72ch}
+.miss{margin:0 0 12px;padding:10px 14px;border-left:4px solid var(--a,var(--acc));background:color-mix(in srgb,var(--a,#888) 8%,transparent);border-radius:6px;line-height:1.5}
+.miss b{font-family:'Barlow Condensed',sans-serif;font-size:1.25em}
 .mybar{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:14px;margin-bottom:4px}.mybar label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:600;white-space:nowrap;margin:0}.mybar select{min-height:36px;width:auto;max-width:220px}
 tr.mine>td{background:color-mix(in srgb,var(--myc,#c8102e) 13%,transparent)}tr.mine>td:first-child{box-shadow:inset 3px 0 0 var(--myc,#c8102e)}
 .tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
@@ -133,7 +135,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.tm.b .tid{flex-direction:row}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}.mybar{justify-content:flex-start}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261213b';</script>
+const DATA_V='20261213c';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -210,15 +212,15 @@ const DATA_V='20261213b';</script>
 <main class="band" style="padding-top:0" id="vTeam" hidden><div class="wrap">
 <div class="ectl"><div class="grow" style="flex:0 1 360px"><label for="hTeam">Team</label><select id="hTeam"></select></div></div>
 <section class="board" style="margin-top:16px"><div class="thead" id="hHead"></div><div class="facts six" id="hFacts"></div></section>
-<div class="card" style="margin-top:20px"><h2>SRS, season by season</h2><p class="note" style="margin:0 0 8px">Gold: national title. Full color: made the NCAA Tournament. Tap a bar for that season.</p><div class="fig" style="min-height:220px" id="hfig"><svg id="hsvg2" role="img" aria-label="Season-end Elo by season"></svg><div class="tip" id="htip" hidden></div></div></div>
-<div class="card" style="margin-top:20px"><h2>Season by season</h2><p class="note" style="margin:0 0 8px">Tap a season to open its games.</p><div class="scroll"><table class="click" id="hTbl"></table></div></div>
+<div class="card" style="margin-top:20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 id="hChH">Win %, season by season</h2><div class="seg" id="hChart"><button data-v="pct" aria-pressed="true">Win %</button><button data-v="srs" aria-pressed="false">SRS</button></div></div><p class="note" style="margin:0 0 8px">Gold: national title. Full color: made the NCAA Tournament. Tap a bar for that season.</p><div class="fig" style="min-height:220px" id="hfig"><svg id="hsvg2" role="img" aria-label="Season-end Elo by season"></svg><div class="tip" id="htip" hidden></div></div></div>
+<div class="card" style="margin-top:20px"><h2>Season by season</h2><p class="note" style="margin:0 0 8px" id="hTN">Tap a season to open its games.</p><div class="scroll"><table class="click" id="hTbl"></table></div></div>
 </div></main>
 
 <!-- ============ SEASON ============ -->
 <main class="band" style="padding-top:0" id="vSeason" hidden><div class="wrap">
 <div class="ectl"><div class="grow" style="flex:0 1 360px"><label for="sTeam">Team</label><select id="sTeam"></select></div><div class="sm"><label for="sYear">Season</label><select id="sYear"></select></div><button id="sPrev" aria-label="Previous season">◀</button><button id="sNext" aria-label="Next season">▶</button><button id="sSim">Simulate this team</button></div>
 <section class="board" style="margin-top:16px"><div class="thead" id="sHead"></div><div class="facts six" id="sFacts"></div></section>
-<div class="card" style="margin-top:20px"><h2>Games</h2><div class="scroll"><table id="sTbl"></table></div><p class="note" id="sNote">Win chance is the team's pregame chance from both teams' Elo going in, with home court. Numbers before a name are the AP ranking that week.</p></div>
+<div class="card" style="margin-top:20px"><h2>Games</h2><p id="sMiss" class="miss" hidden></p><div class="scroll"><table id="sTbl"></table></div><p class="note" id="sNote">Win chance is the team's pregame chance from both teams' Elo going in, with home court. Numbers before a name are the AP ranking that week.</p></div>
 <div class="card" style="margin-top:20px"><h2 id="stH">That season's best, by Elo</h2><p class="note" style="margin:0 0 8px" id="stNote"></p><div class="scroll" style="max-height:620px;overflow-y:auto"><table class="click" id="stTbl"></table></div></div>
 </div></main>
 
@@ -372,10 +374,16 @@ const decOf=y=>Math.floor((y-1)/10)*10;
 function loadDecs(decs){return Promise.all(decs.filter(d=>M.decades.includes(d)).map(d=>{if(!GD[d]){const p=J('games/'+d+'.json').then(v=>(p._v=v,v));GD[d]=p}return GD[d]}))}
 function loadAll(){return GALL||(GALL=loadDecs(M.decades).then(a=>a.flat()))}
 /* games before 1949-50 (mcubed.net + NCAA brackets): Rivalries only */
-let GEARLY=null;function loadEarly(){return GEARLY||(GEARLY=J('games/early.json').catch(()=>[]))}
+let GEARLY=null;function loadEarly(){return GEARLY||(GEARLY=J('games/early.json').catch(()=>({others:[],g:[]})))}
+/* seasons before 1949-50 (Sports-Reference school pages): Team history and Season */
+const ESX={},EYRS={};let ESP=null;
+function loadES(){return ESP||(ESP=J('early_seasons.json').then(rs=>{for(const r of rs){r.cl=r.cl||0;ESX[r.id+'|'+r.s]=r;(EYRS[r.id]=EYRS[r.id]||[]).push(r.s)}}).catch(e=>console.warn(e)))}
+const allYears=id=>[...(EYRS[id]||[]),...(YRS[id]||[])];
+const seasonRow=(id,y)=>SX[id+'|'+y]||ESX[id+'|'+y];
+function yearOptsAll(sel,id){sel.innerHTML=[...allYears(id)].reverse().map(y=>`<option value="${y}">${sl(y)}</option>`).join('')}
 function gTeam(i){return i>=0?T[i].id:'~'+M.others[-1-i]}
 const seasonOfD=d=>{const y=Math.floor(d/10000),m=Math.floor(d/100)%100;return m>=7?y+1:y};
-const fmtD=d=>{const s=String(d);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const fmtD=d=>{const s=String(d);if(d%10000===0)return 'Date unknown';if(d%100===0)return new Date(+s.slice(0,4),+s.slice(4,6)-1,1).toLocaleDateString('en-US',{month:'short'});return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const fmtDY=d=>{const s=String(d);if(d%10000===0)return sl(d/10000)+' season';if(d%100===0)return new Date(+s.slice(0,4),+s.slice(4,6)-1,1).toLocaleDateString('en-US',{month:'short',year:'numeric'});return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 const oppName=id=>id[0]==='~'?`<span style="color:var(--mute)">${esc(id.slice(1))}</span>`:tlink(id);
 const KIND={n:'NCAA',i:'NIT',p:'Postseason',c:'Conf. tourn.'};
@@ -585,51 +593,60 @@ function drawElo(){
 }
 
 /* ---------------- team history ---------------- */
-function setupTeam(){teamOptions($('hTeam'));$('hTeam').onchange=()=>go('team/'+$('hTeam').value);$('hTbl').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr)go(`season/${$('hTeam').value}/${tr.dataset.y}`)}}
-function teamSummary(id,f=0,t=9999){
-  const rs=S.filter(r=>r.id===id&&r.s>=f&&r.s<=t);let w=0,l=0,nw=0,nl=0;for(const r of rs){w+=r.w||0;l+=r.l||0;nw+=r.nw||0;nl+=r.nl||0}
+function setupTeam(){seg('hChart',()=>routeTeam([$('hTeam').value]));teamOptions($('hTeam'));$('hTeam').onchange=()=>go('team/'+$('hTeam').value);$('hTbl').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr)go(`season/${$('hTeam').value}/${tr.dataset.y}`)}}
+function teamSummary(id,f=0,t=9999,early){
+  const rs=(early?(EYRS[id]||[]).map(y=>ESX[id+'|'+y]).filter(r=>r.s>=f&&r.s<=t):[]).concat(S.filter(r=>r.id===id&&r.s>=f&&r.s<=t));let w=0,l=0,nw=0,nl=0;for(const r of rs){w+=r.w||0;l+=r.l||0;nw+=r.nw||0;nl+=r.nl||0}
   const el=rs.filter(r=>r.e1!=null);
   return{rs,w,l,nw,nl,apps:rs.filter(r=>r.nr).length,s16:rs.filter(r=>r.nr>=4).length,e8:rs.filter(r=>r.nr>=5).length,f4:rs.filter(r=>r.nr>=6).length,t:rs.filter(r=>r.nr===8).length,
     one:rs.reduce((a,r)=>a+(r.ap1||0),0),apw:rs.reduce((a,r)=>a+(r.apw||0),0),apt10:rs.filter(r=>r.ap&&r.ap<=10).length,
     peak:el.length?Math.max(...el.map(r=>r.pk)):null,avg:el.length?el.reduce((a,r)=>a+r.e1,0)/el.length:null,n:rs.length};
 }
 function routeTeam(p){
-  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('hTeam').value=id;const t=TM[id],s=teamSummary(id);
+  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('hTeam').value=id;loadES().then(()=>drawTeam(id));
+}
+function drawTeam(id){
+  const t=TM[id],s=teamSummary(id,0,9999,true),first=allYears(id)[0]||t.first,early=(EYRS[id]||[]).length;
   document.documentElement.style.setProperty('--a',t.c1||'#9e1b32');
   const best=s.rs.filter(r=>r.e1!=null).sort((a,b)=>b.e1-a.e1)[0];
-  $('hHead').innerHTML=`${logo(id,true)}<div>${esc(t.nm)}<small>${t.first===t.last?sl(t.first):sl(t.first)+' to '+(t.active?'today':sl(t.last))} in Division I on this site · ${esc(t.cf||'')}${t.active?'':' (last conference)'}</small></div>`;
+  $('hHead').innerHTML=`${logo(id,true)}<div>${esc(t.nm)}<small>${first===t.last?sl(first):sl(first)+' to '+(t.active?'today':sl(t.last))} on this site · ${esc(t.cf||'')}${t.active?'':' (last conference)'}</small></div>`;
   $('hFacts').innerHTML=[[`${s.w}–${s.l}`,`Record (${(s.w/Math.max(1,s.w+s.l)*100).toFixed(1)}%)`],[s.t?'🏆 '.repeat(Math.min(s.t,4))+(s.t>4?s.t:''):'0','National titles'],[s.f4,'Final Fours'],[`${s.apps} · ${s.nw}–${s.nl}`,'NCAA trips · record'],[s.one,'Weeks at AP #1'],[best?`${Math.round(best.e1)} (${sl(best.s)})`:'—','Best season-end Elo']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
   const rows=[...s.rs].reverse();
+  $('hTN').textContent='Tap a season to open its games.'+(early?` The ${early} seasons before 1949–50 have records, coaches, AP and NCAA results from Sports-Reference's school pages, but no SRS or Elo.`:'');
   $('hTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Conf</th><th class="l">Coach</th><th>Record</th><th>AP pre</th><th>AP final</th><th class="l">NCAA Tournament</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${rows.map(r=>`<tr data-y="${r.s}"><td class="l">${sl(r.s)}${r.nm!==t.nm?` <span class="note">${esc(r.nm)}</span>`:''}</td><td class="l">${esc(r.cf||'')}</td><td class="l">${r.co?r.co.map(c=>esc(c[0])).join(', '):'—'}</td><td>${rec(r)}</td><td>${r.ap0||''}</td><td>${r.ap||''}</td><td class="l">${r.nr===8?'<span class="trophy">🏆</span> ':''}${resTxt(r)}</td><td>${fmt1(r.srs)}</td><td>${r.e1!=null?Math.round(r.e1):''}</td></tr>`).join('')}</tbody>`;
   drawTeamChart(id,s.rs);
 }
 function drawTeamChart(id,rs){
   const svg=$('hsvg2'),W=svg.clientWidth||900,H=svg.clientHeight||220,pad={l:44,r:10,t:12,b:26};
-  const pts=rs.filter(r=>r.srs!=null);if(!pts.length){svg.innerHTML='';return}
-  const f=pts[0].s,t=pts[pts.length-1].s,vals=pts.map(r=>r.srs),lo=Math.min(-5,...vals),hi=Math.max(5,...vals);
+  const isP=segv('hChart')==='pct';$('hChH').textContent=isP?'Win %, season by season':'SRS, season by season';
+  const val=r=>isP?(r.w+r.l?r.w/(r.w+r.l)*100:null):r.srs;
+  const pts=rs.filter(r=>val(r)!=null);if(!pts.length){svg.innerHTML='';return}
+  const f=pts[0].s,t=pts[pts.length-1].s,vals=pts.map(val),lo=isP?0:Math.min(-5,...vals),hi=isP?100:Math.max(5,...vals);
   const X=y=>pad.l+(y-f)/Math.max(1,t-f)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(H-pad.t-pad.b),bw=Math.max(2,(W-pad.l-pad.r)/Math.max(1,t-f+1)-2);
-  let ax='';for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)ax+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v>0?'+'+v:v}</text>`;
+  const st=isP?25:10;let ax='';for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)ax+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${isP?v+'%':v>0?'+'+v:v}</text>`;
   const step=Math.max(1,Math.ceil((t-f+1)/14));for(let y=f;y<=t;y+=step)ax+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
   const c=TM[id].c1||'var(--acc)';
-  const bars=pts.map(r=>`<rect data-y="${r.s}" x="${X(r.s)-bw/2}" width="${bw}" y="${Math.min(Y(0),Y(r.srs))}" height="${Math.abs(Y(r.srs)-Y(0))}" fill="${r.nr===8?'#c9a227':r.nr>=6?c:r.nr?c:'var(--mute)'}" opacity="${r.nr?1:.45}"/>`).join('');
+  const bars=pts.map(r=>`<rect data-y="${r.s}" x="${X(r.s)-bw/2}" width="${bw}" y="${Math.min(Y(0),Y(val(r)))}" height="${Math.abs(Y(val(r))-Y(0))}" fill="${r.nr===8?'#c9a227':r.nr>=6?c:r.nr?c:'var(--mute)'}" opacity="${r.nr?1:.45}"/>`).join('');
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}</g>${bars}`;
-  svg.onmousemove=e=>{const r0=e.target.closest('rect');const tip=$('htip');if(!r0){tip.hidden=true;return}const r=SX[id+'|'+r0.dataset.y];tip.hidden=false;tip.innerHTML=`<b>${sl(r.s)}</b> ${rec(r)}<br>SRS ${fmt1(r.srs)}${r.e1!=null?' · Elo '+Math.round(r.e1):''}<br>${resTxt(r)||'No NCAA Tournament'}`;const bb=$('hfig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+10,bb.width-200)+'px';tip.style.top=(e.clientY-bb.top-60)+'px'};
+  svg.onmousemove=e=>{const r0=e.target.closest('rect');const tip=$('htip');if(!r0){tip.hidden=true;return}const r=seasonRow(id,+r0.dataset.y);tip.hidden=false;tip.innerHTML=`<b>${sl(r.s)}</b> ${rec(r)} (${(r.w/Math.max(1,r.w+r.l)*100).toFixed(0)}%)${r.srs!=null?'<br>SRS '+fmt1(r.srs):''}${r.e1!=null?' · Elo '+Math.round(r.e1):''}<br>${resTxt(r)||(r.s<1939?'Before the NCAA Tournament':'No NCAA Tournament')}`;const bb=$('hfig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+10,bb.width-200)+'px';tip.style.top=(e.clientY-bb.top-60)+'px'};
   svg.onmouseleave=()=>$('htip').hidden=true;svg.onclick=e=>{const r0=e.target.closest('rect');if(r0)go(`season/${id}/${r0.dataset.y}`)};
 }
 
 /* ---------------- season ---------------- */
 function setupSeason(){
   teamOptions($('sTeam'));
-  $('sTeam').onchange=()=>{yearOptions($('sYear'),$('sTeam').value,$('sYear').value);go(`season/${$('sTeam').value}/${$('sYear').value}`)};
+  $('sTeam').onchange=()=>{const id=$('sTeam').value,y=+$('sYear').value;go(`season/${id}/${allYears(id).includes(y)?y:''}`)};
   $('sYear').onchange=()=>go(`season/${$('sTeam').value}/${$('sYear').value}`);
-  const step=d=>{const ys=YRS[$('sTeam').value],i=ys.indexOf(+$('sYear').value)+d;if(i>=0&&i<ys.length)go(`season/${$('sTeam').value}/${ys[i]}`)};
+  const step=d=>{const ys=allYears($('sTeam').value),i=ys.indexOf(+$('sYear').value)+d;if(i>=0&&i<ys.length)go(`season/${$('sTeam').value}/${ys[i]}`)};
   $('sPrev').onclick=()=>step(-1);$('sNext').onclick=()=>step(1);
   $('sSim').onclick=()=>{const o=parseSimHash();go(`sim/${$('sTeam').value}-${$('sYear').value}/${o.B.join('-')}/n`)};
   $('stTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
 }
-function routeSeason(p){
-  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('sTeam').value=id;yearOptions($('sYear'),id);
-  const ys=YRS[id];const y=ys.includes(+p[1])?+p[1]:ys[ys.length-1];$('sYear').value=y;
+function routeSeason(p){loadES().then(()=>drawSeason(p))}
+function drawSeason(p){
+  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('sTeam').value=id;yearOptsAll($('sYear'),id);
+  const ys=allYears(id);const y=ys.includes(+p[1])?+p[1]:(YRS[id]||ys).slice(-1)[0];$('sYear').value=y;
+  if(!SX[id+'|'+y])return drawEarlySeason(id,y);
+  $('sMiss').hidden=true;$('sNote').hidden=false;$('sSim').hidden=false;
   const r=SX[id+'|'+y],t=TM[id];document.documentElement.style.setProperty('--a',t.c1||'#9e1b32');
   $('sHead').innerHTML=`${logo(id,true)}<div>${sl(y)} ${esc(r.nm)}<small>${esc(r.cf||'')}${r.co?' · '+r.co.map(c=>esc(c[0])).join(', '):''}</small></div>`;
   $('sFacts').innerHTML=[[rec(r),'Record'],[r.ap?'#'+r.ap:(r.apb?'Best #'+r.apb:'—'),r.ap?'Final AP rank':'AP poll'],[r.nr?(r.nr===8?'🏆 Champion':RES[r.nr]):'—',r.sd?`NCAA (${r.sd} seed)`:'NCAA Tournament'],[fmt1(r.srs),'SRS'],[r.e1!=null?Math.round(r.e1):'—','Elo at end'],[r.pk!=null?Math.round(r.pk):'—','Peak Elo']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
@@ -644,6 +661,33 @@ function routeSeason(p){
   const rows=(BYY[y]||[]).filter(x=>x.e1!=null||x.srs!=null).sort((a,b)=>(b.e1??-1e9)-(a.e1??-1e9)||(b.srs??0)-(a.srs??0));
   $('stH').textContent=`${sl(y)}: every Division I team`;$('stNote').textContent=`${rows.length} teams, ranked by Elo after the season's last game (by SRS where there is no Elo). Tap a row for that team's season.`;
   $('stTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th class="l">Conf</th><th>Record</th><th>AP</th><th class="l">NCAA</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${rows.map((x,i)=>`<tr data-k="${x.id}/${y}"${x.id===id?' class="sel"':mine(x.id)}><td>${i+1}</td><td class="l">${tlink(x.id,y)}</td><td class="l">${esc(x.cf||'')}</td><td>${rec(x)}</td><td>${x.ap||''}</td><td class="l">${x.nr===8?'🏆 ':''}${resTxt(x)}</td><td>${fmt1(x.srs)}</td><td>${x.e1!=null?Math.round(x.e1):''}</td></tr>`).join('')}</tbody>`;
+}
+
+// a season before 1949-50: Sports-Reference's record, the games we have, and what's missing
+function drawEarlySeason(id,y){
+  const r=ESX[id+'|'+y],t=TM[id],ti=T.findIndex(x=>x.id===id);document.documentElement.style.setProperty('--a',t.c1||'#9e1b32');
+  $('sSim').hidden=true;$('sNote').hidden=true;$('sMiss').hidden=true;
+  $('sHead').innerHTML=`${logo(id,true)}<div>${sl(y)} ${esc(t.nm)}<small>${esc(r.cf||'')}${r.co?' · '+r.co.map(c=>esc(c[0])).join(', '):''}</small></div>`;
+  const facts=n=>[[rec(r),'Record'],[r.cw!=null?`${r.cw}–${r.cl}`:'—','Conference record'],[r.ap?'#'+r.ap:(r.apb?'Best #'+r.apb:'—'),r.ap?'Final AP rank':(y<1949?'Before the AP poll':'AP poll')],[r.nr?(r.nr===8?'🏆 Champion':RES[r.nr]):'—',y<1939?'Before the NCAA Tournament':'NCAA Tournament'],[r.pf?`${r.pf.toFixed(1)}–${r.pa.toFixed(1)}`:'—','Points per game'],[n==null?'…':`${n} of ${r.w+r.l}`,'Games in our data']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+  $('sFacts').innerHTML=facts(null);$('sTbl').innerHTML='<tbody><tr><td>Loading games…</td></tr></tbody>';
+  loadEarly().then(E=>{
+    const gs=E.g.filter(g=>seasonOfD(g[0])===y&&(g[1]===ti||g[2]===ti));let gw=0,gl=0;
+    const body=gs.map(g=>{const h=g[1]===ti,oi=h?g[2]:g[1],ms=h?g[3]:g[4],os=h?g[4]:g[3];ms>os?gw++:ms<os?gl++:0;
+      const op=oi<0?`<span style="color:var(--mute)">${esc(E.others[-1-oi])}</span>`:seasonRow(T[oi].id,y)?`<a href="#season/${T[oi].id}/${y}" style="color:inherit;text-decoration:none">${tlink(T[oi].id)}</a>`:tlink(T[oi].id);
+      return `<tr${oi>=0&&T[oi].id===MY?' class="mine"':''}><td class="l">${fmtD(g[0])}</td><td class="l">${op}${kindBadge(g[6])}</td><td>${g[5]?'neutral':h?'home':'away'}</td><td class="${ms>os?'w':'lo'}">${ms>os?'W':ms<os?'L':'T'} ${ms}–${os}</td></tr>`}).join('');
+    $('sFacts').innerHTML=facts(gs.length);
+    const uw=r.w-gw,ul=r.l-gl,part=(n,w)=>`<b>${Math.abs(n)}</b> ${w}${Math.abs(n)===1?'':(w==='loss'?'es':'s')}`;
+    let msg=`Sports-Reference has ${esc(t.nm)} at <b>${r.w}–${r.l}</b>. The games below add up to <b>${gw}–${gl}</b>`;
+    if(uw>0||ul>0)msg+=`, so ${[uw>0?part(uw,'win'):'',ul>0?part(ul,'loss'):''].filter(Boolean).join(' and ')} ${Math.max(0,uw)+Math.max(0,ul)===1?'is':'are'} unaccounted for`;
+    else if(!uw&&!ul)msg+=': every game is accounted for';
+    if(uw<0||ul<0)msg+=`${uw>0||ul>0?'; ':'. '}The list has ${[uw<0?part(uw,'win'):'',ul<0?part(ul,'loss'):''].filter(Boolean).join(' and ')} more than that record, where the schools' media guides and Sports-Reference disagree`;
+    msg+='. Games before 1949–50 come from mcubed.net, which has full schedules for schools in today’s ACC, Big 12, Big East, Big Ten, SEC, Pac-12, Mountain West, Atlantic 10, Big West and American, and only games against those schools for everyone else.';
+    $('sMiss').innerHTML=msg;$('sMiss').hidden=false;
+    $('sTbl').innerHTML=gs.length?`<thead><tr><th class="l">Date</th><th class="l">Opponent</th><th></th><th>Result</th></tr></thead><tbody>${body}</tbody>`:'<tbody><tr><td class="l">No games for this season in our data.</td></tr></tbody>';
+  });
+  const rows=Object.values(ESX).filter(x=>x.s===y).sort((a,b)=>b.w/Math.max(1,b.w+b.l)-a.w/Math.max(1,a.w+a.l)||b.w-a.w);
+  $('stH').textContent=`${sl(y)}: every program on this site`;$('stNote').textContent=`${rows.length} programs with a Sports-Reference record that season, ranked by win percentage. There is no SRS or Elo before 1949–50. Tap a row for that team's season.`;
+  $('stTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th class="l">Conf</th><th>Record</th><th>Win %</th><th>AP</th><th class="l">NCAA</th></tr></thead><tbody>${rows.map((x,i)=>`<tr data-k="${x.id}/${y}"${x.id===id?' class="sel"':mine(x.id)}><td>${i+1}</td><td class="l">${tlink(x.id)}</td><td class="l">${esc(x.cf||'')}</td><td>${rec(x)}</td><td>${(x.w/Math.max(1,x.w+x.l)*100).toFixed(1)}%</td><td>${x.ap||''}</td><td class="l">${x.nr===8?'🏆 ':''}${resTxt(x)}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------------- AP poll ---------------- */
@@ -898,7 +942,7 @@ function setupRv(){
 function routeRv(p){
   const A=TM[p[0]]?p[0]:(MY||'duke'),B=TM[p[1]]&&p[1]!==A?p[1]:(A==='north-carolina'?'duke':'north-carolina');
   $('rA').value=A;$('rB').value=B;$('rLoad').textContent='Loading every game…';
-  Promise.all([loadEarly(),loadAll()]).then(([e,all])=>{$('rLoad').textContent='';drawRv(e.concat(all),A,B)});
+  Promise.all([loadEarly(),loadAll()]).then(([e,all])=>{$('rLoad').textContent='';drawRv(e.g.concat(all),A,B)});
 }
 function drawRv(all,A,B){
   const ia=T.findIndex(t=>t.id===A),ib=T.findIndex(t=>t.id===B);
