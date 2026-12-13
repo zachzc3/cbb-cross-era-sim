@@ -319,7 +319,7 @@ const DATA_V='20261213d';</script>
 <!-- ============ CONFERENCES ============ -->
 <main class="band" style="padding-top:0" id="vConf" hidden><div class="wrap">
 <div class="ectl"><div class="sm"><label for="fYear">Season</label><select id="fYear"></select></div><button id="fPrev" aria-label="Previous season">◀</button><button id="fNext" aria-label="Next season">▶</button></div>
-<div class="card" style="margin-top:16px"><h2 id="fH">Conferences</h2><p class="note" style="margin:0 0 8px">Ranked by average SRS. Tap a conference to list its teams.</p><div class="scroll"><table class="click" id="fTbl"></table></div></div>
+<div class="card" style="margin-top:16px"><h2 id="fH">Conferences</h2><p class="note" style="margin:0 0 8px" id="fNote">Ranked by average SRS. Tap a conference to list its teams.</p><div class="scroll"><table class="click" id="fTbl"></table></div></div>
 <div class="card" style="margin-top:20px" id="fTeamsC" hidden><h2 id="fTH"></h2><div class="scroll"><table class="click" id="fTeams"></table></div></div>
 <div class="card" style="margin-top:20px"><h2>Conference strength over time</h2><p class="note" style="margin:0 0 8px">Average SRS of each of today's power conferences' members that season (the conference as it was then).</p><div class="fig" style="min-height:300px" id="ffig"><svg id="fsvg" role="img" aria-label="Average SRS by conference and season"></svg><div class="tip" id="ftip" hidden></div></div><div class="chips" id="fLeg"></div></div>
 </div></main>
@@ -990,15 +990,21 @@ function drawRk(){
 
 /* ---------------- conferences ---------------- */
 let fConf=null;const FCOL=['#257de0','#f47230','#00b894','#d28e05','#e24d8b','#6a4ce2'];
+// seasons with conference data: Sports-Reference ratings (1949-50 on) plus the school pages before that
+const confYears=()=>[...new Set([...Object.keys(BYY).map(Number),...Object.values(ESX).map(r=>r.s)])].sort((a,b)=>b-a);
+const confRows=y=>BYY[y]||Object.values(ESX).filter(r=>r.s===y);
+const cfName=r=>!r.cf||r.cf==='Ind'?'Independent':r.cf;
 function setupConf(){
-  const ys=Object.keys(BYY).map(Number).sort((a,b)=>b-a);$('fYear').innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');
-  $('fYear').onchange=()=>go('conf/'+$('fYear').value);const step=d=>{const i=ys.indexOf(+$('fYear').value)-d;if(i>=0&&i<ys.length)go('conf/'+ys[i])};$('fPrev').onclick=()=>step(-1);$('fNext').onclick=()=>step(1);
+  $('fYear').onchange=()=>go('conf/'+$('fYear').value);const step=d=>{const ys=confYears(),i=ys.indexOf(+$('fYear').value)-d;if(i>=0&&i<ys.length)go('conf/'+ys[i])};$('fPrev').onclick=()=>step(-1);$('fNext').onclick=()=>step(1);
   $('fTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){fConf=tr.dataset.c;drawConf()}};
   $('fTeams').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
 }
-function routeConf(p){const ys=Object.keys(BYY).map(Number);const y=ys.includes(+p[0])?+p[0]:M.lastSeason;$('fYear').value=y;fConf=null;drawConf();drawConfChart()}
+function routeConf(p){loadES().then(()=>{const ys=confYears();if($('fYear').options.length!==ys.length)$('fYear').innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');
+  const y=ys.includes(+p[0])?+p[0]:M.lastSeason;$('fYear').value=y;fConf=null;drawConf();drawConfChart()})}
 function drawConf(){
-  const y=+$('fYear').value,rows=BYY[y]||[],C={};
+  const y=+$('fYear').value;if(!BYY[y])return drawConfEarly(y);
+  $('fNote').textContent='Ranked by average SRS. Tap a conference to list its teams.';
+  const rows=BYY[y]||[],C={};
   for(const r of rows){const c=C[r.cf||'Independent']=C[r.cf||'Independent']||{cf:r.cf||'Independent',n:0,srs:0,ns:0,elo:0,ne:0,bids:0,nw:0,nl:0,f4:0,t:0,best:null,top25:0};
     c.n++;if(r.srs!=null){c.srs+=r.srs;c.ns++}if(r.e1!=null){c.elo+=r.e1;c.ne++}if(r.nr){c.bids++;c.nw+=r.nw||0;c.nl+=r.nl||0}if(r.nr>=6)c.f4++;if(r.nr===8)c.t++;if(r.ap)c.top25++;if(!c.best||(r.srs??-99)>(c.best.srs??-99))c.best=r}
   const cs=Object.values(C).map(c=>({...c,as:c.ns?c.srs/c.ns:null,ae:c.ne?c.elo/c.ne:null})).sort((a,b)=>(b.as??-99)-(a.as??-99));
@@ -1007,6 +1013,21 @@ function drawConf(){
   $('fTeamsC').hidden=!fConf;
   if(fConf){const ts=rows.filter(r=>(r.cf||'Independent')===fConf).sort((a,b)=>(b.srs??-99)-(a.srs??-99));$('fTH').textContent=`${sl(y)} ${fConf}`;
     $('fTeams').innerHTML=`<thead><tr><th class="l">Team</th><th>Record</th><th>AP</th><th class="l">NCAA</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${ts.map(r=>`<tr data-k="${r.id}/${y}"${mine(r.id)}><td class="l">${tlink(r.id,y)}</td><td>${rec(r)}</td><td>${r.ap||''}</td><td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)}</td><td>${fmt1(r.srs)}</td><td>${r.e1!=null?Math.round(r.e1):''}</td></tr>`).join('')}</tbody>`;}
+}
+// before 1949-50: no SRS or Elo, so conferences are ranked by their members' combined non-conference record
+function drawConfEarly(y){
+  const rows=confRows(y),C={},pc=(w,l)=>w+l?w/(w+l):null,f3=x=>x==null?'—':(x*100).toFixed(1)+'%';
+  for(const r of rows){const k=cfName(r),c=C[k]=C[k]||{cf:k,n:0,w:0,l:0,nw0:0,nl0:0,bids:0,nw:0,nl:0,f4:0,t:0,top:0,best:null};
+    const ind=k==='Independent';c.n++;c.w+=r.w;c.l+=r.l;c.nw0+=r.w-(ind?0:r.cw||0);c.nl0+=r.l-(ind?0:r.cl||0);
+    if(r.nr){c.bids++;c.nw+=r.nw||0;c.nl+=r.nl||0}if(r.nr>=6)c.f4++;if(r.nr===8)c.t++;if(r.ap)c.top++;
+    if(!c.best||pc(r.w,r.l)>pc(c.best.w,c.best.l)||pc(r.w,r.l)===pc(c.best.w,c.best.l)&&r.w>c.best.w)c.best=r}
+  const cs=Object.values(C).map(c=>({...c,np:pc(c.nw0,c.nl0)})).sort((a,b)=>(a.cf==='Independent')-(b.cf==='Independent')||(b.nw0+b.nl0>=5)-(a.nw0+a.nl0>=5)||(b.np??-1)-(a.np??-1));
+  $('fH').textContent=`${sl(y)} conferences`;
+  $('fNote').textContent=`Before 1949–50 there is no SRS or Elo, so conferences are ranked by their members' combined record against teams outside the conference (overall record minus conference record, from Sports-Reference's school pages; conferences with fewer than 5 such games go last). ${rows.length} programs on this site played that season. Tap a conference to list its teams.`;
+  $('fTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Conference</th><th>Teams</th><th>Record</th><th>Non-conf record</th><th>Non-conf win %</th>${y>=1949?'<th>Final AP ranked</th>':''}<th>NCAA bids</th><th>NCAA record</th><th>Final Fours</th><th class="l">Best record</th></tr></thead><tbody>${cs.map((c,i)=>`<tr data-c="${esc(c.cf)}"${c.cf===fConf?' class="sel"':''}><td>${c.cf==='Independent'?'':i+1}</td><td class="l">${esc(c.cf)}${c.t?' 🏆':''}</td><td>${c.n}</td><td>${c.w}–${c.l}</td><td>${c.nw0}–${c.nl0}</td><td>${f3(c.np)}</td>${y>=1949?`<td>${c.top}</td>`:''}<td>${y<1939?'—':c.bids}</td><td>${c.bids?c.nw+'–'+c.nl:'—'}</td><td>${y<1939?'—':c.f4}</td><td class="l">${c.best?tlink(c.best.id)+' '+rec(c.best):''}</td></tr>`).join('')}</tbody>`;
+  $('fTeamsC').hidden=!fConf;
+  if(fConf){const ts=rows.filter(r=>cfName(r)===fConf).sort((a,b)=>pc(b.cw||0,b.cl||0)-pc(a.cw||0,a.cl||0)||pc(b.w,b.l)-pc(a.w,a.l));$('fTH').textContent=`${sl(y)} ${fConf}`;
+    $('fTeams').innerHTML=`<thead><tr><th class="l">Team</th><th>Record</th><th>Win %</th>${fConf==='Independent'?'':'<th>Conf record</th>'}<th>AP</th><th class="l">NCAA</th><th class="l">Coach</th></tr></thead><tbody>${ts.map(r=>`<tr data-k="${r.id}/${y}"${mine(r.id)}><td class="l">${tlink(r.id)}</td><td>${rec(r)}</td><td>${f3(pc(r.w,r.l))}</td>${fConf==='Independent'?'':`<td>${r.cw!=null?r.cw+'–'+r.cl:'—'}</td>`}<td>${r.ap||''}</td><td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)}</td><td class="l">${r.co?r.co.map(c=>esc(c[0])).join(', '):''}</td></tr>`).join('')}</tbody>`;}
 }
 function drawConfChart(){
   const svg=$('fsvg'),W=svg.clientWidth||900,H=svg.clientHeight||300,pad={l:40,r:10,t:10,b:26};
