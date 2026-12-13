@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Era College Basketball Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the Cross-Era CFB and NBA Simulators: an arena scoreboard for a game that never happened */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#101214);--card:light-dark(#ffffff,#181b1f);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#5d6168,#9a9fa6);--line:light-dark(#dcdad3,#2a2e34);--board:#15171a;--bink:#f5f3ec;--a:#9e1b32;--b:#555;--acc:light-dark(#b4560b,#f0a04b);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
+.lede{color:var(--mute);margin:0;max-width:72ch}
+.mybar{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:14px;margin-bottom:4px}.mybar label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:600;white-space:nowrap;margin:0}.mybar select{min-height:36px;width:auto;max-width:220px}
+tr.mine>td{background:color-mix(in srgb,var(--myc,#c8102e) 13%,transparent)}tr.mine>td:first-child{box-shadow:inset 3px 0 0 var(--myc,#c8102e)}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs a{font:600 17px "Barlow Condensed";color:var(--mute);text-decoration:none;padding:7px 11px;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:38px;white-space:nowrap;border-radius:4px 4px 0 0}
+.tabs a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;margin-top:22px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;border-top:6px solid var(--a);background:var(--card);padding:12px;border-radius:6px}
+.side.b{border-color:var(--b)}
+.vs{font:600 22px "Barlow Condensed";color:var(--mute);padding-bottom:20px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,button,input[type=number],input[type=search]{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;align-items:end}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card);flex-wrap:wrap}
+.seg button{border:0;border-radius:0;min-height:40px;font-weight:500;padding:0 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;border-radius:20px;padding:0 14px}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.board{background:var(--board);color:var(--bink);border-radius:10px;overflow:hidden;margin-top:22px;box-shadow:0 14px 30px -18px #000}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tm{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.tm.a{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))}
+.tm.b{background:linear-gradient(200deg,var(--b),color-mix(in srgb,var(--b) 70%,#000));grid-template-columns:auto minmax(0,1fr);text-align:right}
+.tm.b .sc{order:-1}
+.tid{display:flex;align-items:center;gap:clamp(10px,2vw,16px)}.tm.b .tid{flex-direction:row-reverse}
+.blogo{flex:none;width:clamp(48px,7vw,72px);height:clamp(48px,7vw,72px);background:#fff;border-radius:50%;padding:clamp(6px,1vw,9px);object-fit:contain;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 6px 14px -6px rgba(0,0,0,.6)}
+.yr{font:600 20px "Barlow Condensed";opacity:.85}
+.nm{font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed";text-wrap:balance}
+.rec{font-size:14px;opacity:.85;margin-top:4px}
+.sc{font:700 clamp(56px,10vw,104px)/.9 "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.odds{padding:16px clamp(16px,3vw,28px) 20px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#333}
+.bar i{display:block;height:100%;transition:width .5s}
+.oddrow{display:flex;justify-content:space-between;font:600 26px "Barlow Condensed";margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#2b2e33;border-top:1px solid #2b2e33}
+.facts.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.facts div{background:var(--board);padding:12px 16px}
+.facts b{display:block;font:600 24px "Barlow Condensed";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts span{font-size:13px;color:#a9adb3}
+.thead{padding:18px clamp(16px,3vw,28px);font:700 clamp(26px,4vw,38px)/1.05 "Barlow Condensed";border-left:10px solid var(--a);display:flex;align-items:center;gap:14px}
+.thead small{display:block;font:500 15px Barlow;color:#a9adb3;margin-top:4px}
+.thead .blogo{width:60px;height:60px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.efig{height:440px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:first-child,td:first-child,td.l,th.l{text-align:left;white-space:normal}
+th[data-k]{cursor:pointer;text-decoration:underline dotted}
+.scroll{overflow-x:auto}
+.click tbody tr{cursor:pointer}
+.click tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.method{max-width:72ch}.method p{margin:0 0 12px}
+#status{color:var(--mute);margin-top:18px}
+.ectl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}
+.ectl .grow{flex:1 1 240px}
+.ectl .sm{flex:0 0 120px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 4px 0 10px;min-height:40px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.chip button{border:0;background:transparent;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:300px;box-shadow:0 6px 18px -8px #000;z-index:5}
+td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
+td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+.logo{height:1.15em;width:1.15em;object-fit:contain;vertical-align:-.22em;margin-right:.35em}
+.ini{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border-radius:50%;font:700 .55em Barlow;color:#fff;vertical-align:-.15em;margin-right:.35em}
+.thead .logo{height:1em;width:1em}
+.badge{display:inline-block;font-size:11px;font-weight:600;line-height:1.5;padding:0 5px;border-radius:4px;margin-left:5px;background:light-dark(#e8e8e8,#333);color:var(--ink);vertical-align:1px}.badge.n{background:#f5d76e;color:#222}.badge.i{background:light-dark(#cfe3ff,#22406a)}.badge.c{background:light-dark(#dff3e6,#1f4a30)}
+.rk{color:var(--mute);font-size:12px;font-weight:600;margin-right:3px}
+.trophy{color:#c9a227}
+.pchk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);margin:0;min-height:44px}
+.pchk input{width:18px;height:18px}
+a{color:var(--acc)}
+.axis text{fill:var(--mute);font-size:12px;font-family:Barlow}
+.axis line,.grid line{stroke:var(--line)}
+/* bracket */
+.brk{position:relative;overflow-x:auto;padding-bottom:6px}
+.brk .inner{position:relative}
+.bg{position:absolute;width:168px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1;overflow:hidden;box-shadow:0 2px 6px -4px #0005}
+.bg .t{display:flex;align-items:center;gap:4px;height:22px;padding:0 6px;white-space:nowrap;cursor:pointer}
+.bg .t+.t{border-top:1px solid var(--line)}
+.bg .t .s{width:16px;color:var(--mute);font-size:11px;text-align:right;flex:none}
+.bg .t .n{flex:1;overflow:hidden;text-overflow:ellipsis}
+.bg .t .p{font-variant-numeric:tabular-nums;color:var(--mute)}
+.bg .t.win{font-weight:700}.bg .t.win .p{color:var(--ink)}
+.bg .t.lose{opacity:.62}
+.bg .t.mine{background:color-mix(in srgb,var(--myc,#c8102e) 16%,transparent)}
+.bg .t .logo{margin-right:2px}
+.blines{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.blines path{fill:none;stroke:var(--line);stroke-width:1.5}
+.rlab{position:absolute;top:0;font:600 13px Barlow;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.regs{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.champbox{display:flex;align-items:center;gap:14px;background:var(--board);color:var(--bink);border-radius:8px;padding:14px 18px;margin-top:12px;font:700 26px "Barlow Condensed"}
+.champbox .blogo{width:52px;height:52px}
+/* polls grid */
+.pgrid td{padding:3px 4px;text-align:center;font-size:12px;border-bottom:1px solid var(--line)}
+.pgrid td:first-child{font-weight:700;color:var(--mute)}
+.pgrid .pc{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:38px;cursor:pointer;border-radius:4px;padding:2px 0}
+.pgrid .pc img,.pgrid .pc .ini{width:22px;height:22px;margin:0;font-size:9px}
+.pgrid .pc span{font-size:10.5px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgrid .pc.hl{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+.pgrid .pc.mine{box-shadow:inset 0 0 0 2px var(--myc,#c8102e)}
+.bars{display:flex;align-items:center;gap:6px}.bars i{display:block;height:10px;border-radius:2px;background:var(--acc)}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.tm.b .tid{flex-direction:row}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}.mybar{justify-content:flex-start}}
+</style>
+<script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
+const DATA_V='20261212c';</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<div class="mybar"><label for="myTeam">My team</label><select id="myTeam"><option value="">None</option></select></div>
+<h1 id="h1">Any team, any season, one court</h1>
+<p class="lede" id="lede"></p>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#ap">AP Poll</a><a href="#ncaa">NCAA Tournament</a><a href="#dream">All-time bracket</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#conf">Conferences</a><a href="#upsets">Upsets</a></nav>
+</div></header>
+
+<!-- ============ HEAD TO HEAD ============ -->
+<main class="band" style="padding-top:0" id="vSim"><div class="wrap">
+<div class="pick">
+  <div class="side a"><div><label for="tA">Team A</label><select id="tA"></select></div><div><label for="yA">Season</label><select id="yA"></select></div></div>
+  <div class="vs">vs</div>
+  <div class="side b"><div><label for="tB">Team B</label><select id="tB"></select></div><div><label for="yB">Season</label><select id="yB"></select></div></div>
+</div>
+<div class="opts">
+  <div><label>Site</label><div class="seg" id="site"><button data-v="n" aria-pressed="true">Neutral</button><button data-v="a" aria-pressed="false">A at home</button><button data-v="b" aria-pressed="false">B at home</button></div></div>
+  <div><label>Model</label><div class="seg" id="model"><button data-v="blend" aria-pressed="true">Blend</button><button data-v="pts" aria-pressed="false">Points</button><button data-v="elo" aria-pressed="false">Elo</button></div></div>
+  <button id="again">Simulate again</button>
+  <button id="copyLink">Copy link</button>
+</div>
+<div class="presets" id="presets"></div>
+<p id="status">Loading ratings…</p>
+<section class="board" id="board" hidden aria-live="polite">
+  <div class="teams">
+    <div class="tm a"><div class="tid"><span id="lgA"></span><div><div class="yr" id="yrA"></div><div class="nm" id="nmA"></div><div class="rec" id="recA"></div></div></div><div class="sc num" id="scA"></div></div>
+    <div class="tm b"><div class="tid"><span id="lgB"></span><div><div class="yr" id="yrB"></div><div class="nm" id="nmB"></div><div class="rec" id="recB"></div></div></div><div class="sc num" id="scB"></div></div>
+  </div>
+  <div class="odds"><div class="bar"><i id="barA"></i><i id="barB"></i></div>
+  <div class="oddrow"><span id="pA"></span><span style="font-size:15px;font-family:Barlow;font-weight:500;color:#a9adb3;align-self:center">win probability</span><span id="pB"></span></div></div>
+  <div class="facts"><div><b id="fSpread"></b><span>Projected spread</span></div><div><b id="fTotal"></b><span>Projected total</span></div><div><b id="fBlow"></b><span>Wins by 20+ (A / B)</span></div><div><b id="fOT"></b><span>Goes to overtime</span></div></div>
+</section>
+<p class="note" id="modelNote"></p>
+<div class="grid2" id="detail" hidden>
+  <div class="card"><h2>How the 10,000 games ended</h2><div class="fig" id="hist"><svg id="hsvg" role="img" aria-label="Histogram of final margins"></svg><div class="tip" id="histTip" hidden></div></div><p class="note" id="histNote"></p></div>
+  <div class="card"><h2>Tale of the tape</h2><div class="scroll"><table id="tape"></table></div>
+  <p class="note">Offense and defense are Sports-Reference's SRS split: points per game better than an average Division I team that season, adjusted for schedule. Elo is after the team's last game.</p></div>
+</div>
+<section style="margin-top:34px" class="card">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0">Best team-seasons</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><div><label for="bestBy">Rank by</label><select id="bestBy" style="width:auto"><option value="e1">Elo at season's end</option><option value="srs">SRS (points)</option></select></div><div><label for="bestEra">Seasons</label><select id="bestEra" style="width:auto"></select></div></div></div>
+  <p class="note" style="margin:0 0 10px">Tap a row, then load it into a slot.</p>
+  <div class="scroll"><table class="click" id="best"></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="toA">Load into A</button><button id="toB">Load into B</button><span class="note" id="selNote" style="align-self:center;margin:0"></span></div>
+</section>
+<section class="method" style="margin-top:34px">
+  <h2>How it works, and what it can't know</h2>
+  <p><b>Elo.</b> Every Division I team in the first season with game data starts at 1500; teams that join Division I later start at <span id="mNew"></span>. After each game between two Division I teams, the winner takes points from the loser, more for a bigger margin and an upset, with <span id="mK"></span>. Each offseason a rating moves <span id="mReg"></span> of the way back toward 1500. The settings were picked as the ones that best predicted every game's winner. Games against non-Division I teams count in records but not in Elo.</p>
+  <p><b>Points rating.</b> Sports-Reference's Simple Rating System for each season: a team's average margin adjusted for its schedule, split into offense and defense. It reaches back to seasons where this site has no game-by-game data, so those seasons can still be simulated on points.</p>
+  <p><b>The simulation.</b> The Elo spread is the Elo gap times <span id="mPer"></span> points per Elo point, fitted to every game. Blend averages it with the points spread. Each game draws a margin from a bell curve around the spread, as wide as real results around Elo's predictions (<span id="mSd"></span> points); a tie goes to overtime. The total comes from both teams' points ratings and each season's scoring average, so a 1970s team and a 2020s team meet at a pace in between.</p>
+  <p><b>The big caveat.</b> Every rating measures a team against the rest of Division I that same season. Comparing seasons assumes the average team stayed equally good, which misses the shot clock (1986), the three-point line (1987), freshmen eligibility (1973), integration, the one-and-done era, the transfer portal and everything else. The further apart two eras are, the shakier that gets. <span id="thru"></span></p>
+</section>
+</div></main>
+
+<!-- ============ ELO ============ -->
+<main class="band" style="padding-top:0" id="vElo" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="eTeam">Add a team (up to 3)</label><select id="eTeam"></select></div>
+  <button id="eAdd">Add</button>
+  <div class="sm"><label for="eFrom">From</label><select id="eFrom"></select></div>
+  <div class="sm"><label for="eTo">To</label><select id="eTo"></select></div>
+</div>
+<div class="presets" id="ePresets"></div>
+<div class="chips" id="chips"></div>
+<div class="card" style="margin-top:12px">
+  <div class="fig efig" id="efig"><svg id="esvg" role="img" aria-label="Elo rating over time"></svg><div class="tip" id="etip" hidden></div></div>
+  <p class="note" id="eNote">★ highest and ▼ lowest Elo within the seasons shown; 🏆 marks a national title. An average Division I team is about 1500; 1900 and up is a Final Four contender. Hover or tap the chart for each game.</p>
+</div>
+<div class="card" style="margin-top:20px"><div class="scroll"><table id="eleg"></table></div></div>
+</div></main>
+
+<!-- ============ TEAM HISTORY ============ -->
+<main class="band" style="padding-top:0" id="vTeam" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 360px"><label for="hTeam">Team</label><select id="hTeam"></select></div></div>
+<section class="board" style="margin-top:16px"><div class="thead" id="hHead"></div><div class="facts six" id="hFacts"></div></section>
+<div class="card" style="margin-top:20px"><h2>SRS, season by season</h2><p class="note" style="margin:0 0 8px">Gold: national title. Full color: made the NCAA Tournament. Tap a bar for that season.</p><div class="fig" style="min-height:220px" id="hfig"><svg id="hsvg2" role="img" aria-label="Season-end Elo by season"></svg><div class="tip" id="htip" hidden></div></div></div>
+<div class="card" style="margin-top:20px"><h2>Season by season</h2><p class="note" style="margin:0 0 8px">Tap a season to open its games.</p><div class="scroll"><table class="click" id="hTbl"></table></div></div>
+</div></main>
+
+<!-- ============ SEASON ============ -->
+<main class="band" style="padding-top:0" id="vSeason" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 360px"><label for="sTeam">Team</label><select id="sTeam"></select></div><div class="sm"><label for="sYear">Season</label><select id="sYear"></select></div><button id="sPrev" aria-label="Previous season">◀</button><button id="sNext" aria-label="Next season">▶</button><button id="sSim">Simulate this team</button></div>
+<section class="board" style="margin-top:16px"><div class="thead" id="sHead"></div><div class="facts six" id="sFacts"></div></section>
+<div class="card" style="margin-top:20px"><h2>Games</h2><div class="scroll"><table id="sTbl"></table></div><p class="note" id="sNote">Win chance is the team's pregame chance from both teams' Elo going in, with home court. Numbers before a name are the AP ranking that week.</p></div>
+<div class="card" style="margin-top:20px"><h2 id="stH">That season's best, by Elo</h2><p class="note" style="margin:0 0 8px" id="stNote"></p><div class="scroll" style="max-height:620px;overflow-y:auto"><table class="click" id="stTbl"></table></div></div>
+</div></main>
+
+<!-- ============ AP POLL ============ -->
+<main class="band" style="padding-top:0" id="vAp" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="pYear">Season</label><select id="pYear"></select></div><button id="pPrev" aria-label="Previous season">◀</button><button id="pNext" aria-label="Next season">▶</button><div class="grow" style="flex:0 1 300px"><label for="pHl">Highlight a team</label><select id="pHl"><option value="">None</option></select></div></div>
+<div class="card" style="margin-top:16px"><h2 id="pH">AP Top 25, week by week</h2><p class="note" style="margin:0 0 8px" id="pNote"></p><div class="scroll"><table class="pgrid" id="pGrid"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Who has owned the poll</h2>
+<div class="ectl" style="margin-top:4px"><div class="sm"><label for="paFrom">From</label><select id="paFrom"></select></div><div class="sm"><label for="paTo">To</label><select id="paTo"></select></div>
+<div><label>Rank by</label><div class="seg" id="paSort"><button data-v="pts" aria-pressed="true">Poll points</button><button data-v="one" aria-pressed="false">Weeks at #1</button><button data-v="t5" aria-pressed="false">Weeks in top 5</button><button data-v="on" aria-pressed="false">Weeks ranked</button><button data-v="pre" aria-pressed="false">Preseason #1s</button></div></div></div>
+<div class="presets" id="paPresets"></div>
+<p class="note" style="margin:10px 0 8px">Poll points: 25 for each week at #1, down to 1 for #25. The AP poll began in 1948–49 and ranked 20 teams in most seasons before 1989–90 (10 in 1961–68). Tap a row for the team's history.</p>
+<div class="scroll"><table class="click" id="paTbl"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Preseason #1s, and how they finished</h2><div class="scroll" style="max-height:520px;overflow-y:auto"><table class="click" id="preTbl"></table></div></div>
+</div></main>
+
+<!-- ============ NCAA ============ -->
+<main class="band" style="padding-top:0" id="vNcaa" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="nYear">Tournament</label><select id="nYear"></select></div><button id="nPrev" aria-label="Previous tournament">◀</button><button id="nNext" aria-label="Next tournament">▶</button>
+<div><label>Bracket</label><div class="seg" id="nMode"><button data-v="real" aria-pressed="true">What happened</button><button data-v="once" aria-pressed="false">Replay it once</button></div></div>
+<div><label>Model</label><div class="seg" id="nModel"><button data-v="blend" aria-pressed="true">Blend</button><button data-v="pts" aria-pressed="false">Points</button><button data-v="elo" aria-pressed="false">Elo</button></div></div>
+<button id="nAgain" hidden>Replay again</button></div>
+<div class="champbox" id="nChamp"></div>
+<div class="card" style="margin-top:16px"><h2 id="nH">Bracket</h2><p class="note" style="margin:0 0 10px" id="nNote"></p><div class="regs" id="nBr"></div></div>
+<div class="card" style="margin-top:20px"><h2>Run it back 10,000 times</h2><p class="note" style="margin:0 0 8px" id="nSimNote"></p><div class="scroll" style="max-height:640px;overflow-y:auto"><table class="click" id="nSim"></table></div></div>
+<div class="grid2">
+  <div class="card"><h2>Every champion</h2><p class="note" style="margin:0 0 8px">Ranked by <select id="chSort" style="width:auto;min-height:32px;font-size:14px"><option value="y">year</option><option value="e">champion's Elo entering the tournament</option><option value="srs">champion's SRS</option><option value="sd">seed (Cinderellas first)</option></select>. Tap a row for that bracket.</p><div class="scroll" style="max-height:640px;overflow-y:auto"><table class="click" id="chTbl"></table></div></div>
+  <div class="card"><h2>Seed vs seed</h2><p class="note" style="margin:0 0 8px">How each seed has done since the field reached 64 in 1985: share winning its first game, average wins and how far it got.</p><div class="scroll"><table id="seedTbl"></table></div></div>
+</div>
+<div class="card" style="margin-top:20px"><h2>Program tournament records</h2>
+<div class="ectl" style="margin-top:4px"><div class="sm"><label for="nrFrom">From</label><select id="nrFrom"></select></div><div class="sm"><label for="nrTo">To</label><select id="nrTo"></select></div><div><label>Sort</label><div class="seg" id="nrSort"><button data-v="t" aria-pressed="true">Titles</button><button data-v="f4" aria-pressed="false">Final Fours</button><button data-v="w" aria-pressed="false">Wins</button><button data-v="a" aria-pressed="false">Appearances</button></div></div></div>
+<div class="scroll" style="margin-top:10px"><table class="click" id="nrTbl"></table></div></div>
+</div></main>
+
+<!-- ============ DREAM BRACKET ============ -->
+<main class="band" style="padding-top:0" id="vDream" hidden><div class="wrap">
+<div class="ectl">
+  <div><label>Field</label><div class="seg" id="dSize"><button data-v="16" aria-pressed="false">16</button><button data-v="32" aria-pressed="false">32</button><button data-v="64" aria-pressed="true">64</button></div></div>
+  <div><label>Seed by</label><div class="seg" id="dBy"><button data-v="e1" aria-pressed="true">Elo</button><button data-v="srs" aria-pressed="false">SRS</button></div></div>
+  <div class="sm"><label for="dFrom">From</label><select id="dFrom"></select></div><div class="sm"><label for="dTo">To</label><select id="dTo"></select></div>
+  <label class="pchk"><input type="checkbox" id="dOne" checked> One season per program</label>
+  <label class="pchk"><input type="checkbox" id="dChamps"> Champions only</label>
+  <button id="dGo">Play it again</button>
+</div>
+<div class="presets" id="dPresets"></div>
+<div class="champbox" id="dChamp"></div>
+<div class="card" style="margin-top:16px"><h2>One run of the bracket</h2><p class="note" style="margin:0 0 10px" id="dNote"></p><div class="regs" id="dBr"></div></div>
+<div class="card" style="margin-top:20px"><h2>10,000 runs</h2><p class="note" style="margin:0 0 8px">How often each team-season reached each round. Blend model, neutral courts.</p><div class="scroll" style="max-height:640px;overflow-y:auto"><table class="click" id="dSim"></table></div></div>
+</div></main>
+
+<!-- ============ COACHES ============ -->
+<main class="band" style="padding-top:0" id="vCo" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="cQ">Find a coach</label><input id="cQ" type="search" placeholder="Name"></div>
+  <div class="grow"><label for="cTeam">Team</label><select id="cTeam"><option value="">Any team</option></select></div>
+  <div class="sm"><label for="cMin">Seasons</label><select id="cMin"><option value="1">1+</option><option value="5" selected>5+</option><option value="10">10+</option><option value="20">20+</option></select></div>
+  <div><label>Sort</label><div class="seg" id="cSort"><button data-v="w" aria-pressed="true">Wins</button><button data-v="pct" aria-pressed="false">Win %</button><button data-v="t" aria-pressed="false">Titles</button><button data-v="f4" aria-pressed="false">Final Fours</button><button data-v="elo" aria-pressed="false">Avg Elo</button></div></div>
+</div>
+<section class="board" style="margin-top:16px" id="cBoard" hidden><div class="thead" id="cHead"></div><div class="facts six" id="cFacts"></div></section>
+<div class="card" style="margin-top:16px" id="cDet" hidden><h2>Season by season</h2><div class="scroll"><table class="click" id="cSeas"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Head coaches</h2><p class="note" style="margin:0 0 8px" id="cNote"></p><div class="scroll"><table class="click" id="cTbl"></table></div></div>
+</div></main>
+
+<!-- ============ RIVALRIES ============ -->
+<main class="band" style="padding-top:0" id="vRv" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="rA">Team A</label><select id="rA"></select></div>
+  <div class="grow"><label for="rB">Team B</label><select id="rB"></select></div>
+  <button id="rSwap" aria-label="Swap teams">⇄</button>
+</div>
+<div class="presets" id="rPresets"></div>
+<p class="note" id="rLoad"></p>
+<section class="board" style="margin-top:16px"><div class="thead" id="rHead"></div><div class="facts six" id="rFacts"></div></section>
+<div class="grid2">
+  <div class="card"><h2>Decade by decade</h2><div class="scroll"><table id="rDec"></table></div></div>
+  <div class="card"><h2>Postseason meetings</h2><div class="scroll"><table class="click" id="rPost"></table></div></div>
+</div>
+<div class="grid2">
+  <div class="card"><h2>Biggest wins</h2><div class="scroll"><table id="rBig"></table></div><p class="note" id="rStreak"></p></div>
+  <div class="card"><h2>Last 10 meetings</h2><div class="scroll"><table id="rLast"></table></div></div>
+</div>
+<div class="card" style="margin-top:20px"><h2>Each team's most-played opponents</h2><p class="note" style="margin:0 0 8px">Every opponent Team A has played most often in the games on this site, with the record. Tap a row for the head-to-head.</p><div class="scroll"><table class="click" id="rOpp"></table></div></div>
+</div></main>
+
+<!-- ============ RANKINGS ============ -->
+<main class="band" style="padding-top:0" id="vRk" hidden><div class="wrap">
+<div class="ectl">
+  <div class="sm"><label for="kFrom">From</label><select id="kFrom"></select></div>
+  <div class="sm"><label for="kTo">To</label><select id="kTo"></select></div>
+  <label class="pchk"><input type="checkbox" id="kPow"> Power conferences only (today)</label>
+</div>
+<div class="presets" id="kPresets"></div>
+<div class="card" style="margin-top:16px"><h2>Program rankings</h2><p class="note" style="margin:0 0 8px" id="kNote"></p><div class="scroll"><table class="click" id="kTbl"></table></div></div>
+</div></main>
+
+<!-- ============ CONFERENCES ============ -->
+<main class="band" style="padding-top:0" id="vConf" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="fYear">Season</label><select id="fYear"></select></div><button id="fPrev" aria-label="Previous season">◀</button><button id="fNext" aria-label="Next season">▶</button></div>
+<div class="card" style="margin-top:16px"><h2 id="fH">Conferences</h2><p class="note" style="margin:0 0 8px">Ranked by average SRS. Tap a conference to list its teams.</p><div class="scroll"><table class="click" id="fTbl"></table></div></div>
+<div class="card" style="margin-top:20px" id="fTeamsC" hidden><h2 id="fTH"></h2><div class="scroll"><table class="click" id="fTeams"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Conference strength over time</h2><p class="note" style="margin:0 0 8px">Average SRS of each of today's power conferences' members that season (the conference as it was then).</p><div class="fig" style="min-height:300px" id="ffig"><svg id="fsvg" role="img" aria-label="Average SRS by conference and season"></svg><div class="tip" id="ftip" hidden></div></div><div class="chips" id="fLeg"></div></div>
+</div></main>
+
+<!-- ============ UPSETS ============ -->
+<main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="uTeam">Team</label><select id="uTeam"><option value="">Any team</option></select></div>
+  <div class="sm"><label for="uFrom">From</label><select id="uFrom"></select></div>
+  <div class="sm"><label for="uTo">To</label><select id="uTo"></select></div>
+  <div><label>Games</label><div class="seg" id="uKind"><button data-v="all" aria-pressed="true">All</button><button data-v="n" aria-pressed="false">NCAA Tournament</button><button data-v="r1" aria-pressed="false">Beat AP #1</button></div></div>
+</div>
+<p class="note" id="uLoad"></p>
+<div class="card" style="margin-top:16px"><h2>Biggest upsets by Elo</h2><p class="note" style="margin:0 0 8px" id="uNote"></p><div class="scroll"><table class="click" id="uTbl"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Biggest seed upsets in the NCAA Tournament</h2><p class="note" style="margin:0 0 8px">Every win by a team seeded 8 or more lines worse, since seeding began in 1979. Tap a row for that bracket.</p><div class="scroll" style="max-height:520px;overflow-y:auto"><table class="click" id="uSeed"></table></div></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>Game results: 2002–03 on from ESPN's public scoreboard; earlier seasons from <a href="https://www.sports-reference.com/cbb/">Sports-Reference</a>'s daily scoreboards. Season ratings (SRS), AP polls, head coaches and NCAA Tournament brackets from Sports-Reference. Team logos and colors from ESPN. Elo ratings and simulations are computed for this page. Not affiliated with the NCAA, ESPN or Sports-Reference. Companion to the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>, the <a href="https://zachzc3.github.io/nba-cross-era-sim/">NBA</a> and <a href="https://zachzc3.github.io/nfl-cross-era-sim/">NFL</a> simulators.</p>
+</div></footer>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const J=f=>fetch(f+'?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});
+let T,S,M,PL,NC;                  // teams, seasons, meta, polls, ncaa
+const TM={},SX={},YRS={},BYY={};   // team by id; season by id|year; seasons per team; rows per year
+const fmt1=x=>x==null?'—':(x>0?'+':'')+(+x).toFixed(1), pct=x=>(x*100).toFixed(x>.995||x<.005?1:0)+'%';
+const rec=r=>`${r.w}–${r.l}`;
+const sl=y=>`${y-1}–${String(y).slice(2)}`;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RES={8:'Won title',7:'Lost final',6:'Final Four',5:'Elite Eight',4:'Sweet 16',3:'Round of 32',2:'First round',1:'First Four'};
+const resTxt=r=>r.nr?`${RES[r.nr]}${r.sd?` (${r.sd} seed)`:''}`:'';
+const POW=['ACC','Big Ten','Big 12','SEC','Big East','Pac-12'];
+let MY=localStorage.getItem('cbbMyTeam')||'';
+const tnm=id=>TM[id]?TM[id].nm:id;
+function logo(id,big){const t=TM[id];if(t&&t.logo)return `<img class="${big?'blogo':'logo'}" src="${t.logo}" alt="" loading="lazy">`;if(big)return `<span class="blogo" style="display:inline-flex;align-items:center;justify-content:center;font:700 22px Barlow;color:${(t&&t.c1)||'#555'}">${esc(((t&&t.nm)||'?').replace(/[^A-Z]/g,'').slice(0,3)||'?')}</span>`;return `<span class="ini" style="background:${(t&&t.c1)||'#777'}">${esc(((t&&t.nm)||'?')[0])}</span>`}
+const tlink=(id,y)=>`${logo(id)}${esc(y&&SX[id+'|'+y]?SX[id+'|'+y].nm:tnm(id))}`;
+const mine=id=>MY&&id===MY?' class="mine"':'';
+
+Promise.all(['teams.json','seasons.json','meta.json','polls.json','ncaa.json'].map(J)).then(([t,s,m,p,n])=>{
+  T=t;S=s;M=m;PL=p;NC=n;
+  for(const x of T)TM[x.id]=x;
+  for(const r of S){SX[r.id+'|'+r.s]=r;(YRS[r.id]=YRS[r.id]||[]).push(r.s);(BYY[r.s]=BYY[r.s]||[]).push(r)}
+  for(const k in YRS)YRS[k].sort((a,b)=>a-b);
+  init();
+}).catch(e=>{$('status').textContent='Could not load the data: '+e.message;console.error(e)});
+
+/* ---------------- game files, loaded by decade on demand ---------------- */
+const GD={};let GALL=null;
+const decOf=y=>Math.floor((y-1)/10)*10;
+function loadDecs(decs){return Promise.all(decs.filter(d=>M.decades.includes(d)).map(d=>{if(!GD[d]){const p=J('games/'+d+'.json').then(v=>(p._v=v,v));GD[d]=p}return GD[d]}))}
+function loadAll(){return GALL||(GALL=loadDecs(M.decades).then(a=>a.flat()))}
+function gTeam(i){return i>=0?T[i].id:'~'+M.others[-1-i]}
+const seasonOfD=d=>{const y=Math.floor(d/10000),m=Math.floor(d/100)%100;return m>=7?y+1:y};
+const fmtD=d=>{const s=String(d);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const fmtDY=d=>{const s=String(d);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const oppName=id=>id[0]==='~'?`<span style="color:var(--mute)">${esc(id.slice(1))}</span>`:tlink(id);
+const KIND={n:'NCAA',i:'NIT',p:'Postseason',c:'Conf. tourn.'};
+const kindBadge=k=>k&&KIND[k]?`<span class="badge ${k}">${KIND[k]}</span>`:'';
+
+/* ---------------- shared controls ---------------- */
+function teamOptions(sel,opt={}){
+  const act=T.filter(t=>t.active).sort((a,b)=>a.nm.localeCompare(b.nm)),old=T.filter(t=>!t.active&&(YRS[t.id]||[]).length>=(opt.min||1)).sort((a,b)=>a.nm.localeCompare(b.nm));
+  sel.insertAdjacentHTML('beforeend',`<optgroup label="Division I today">${act.map(t=>`<option value="${t.id}">${esc(t.nm)}</option>`).join('')}</optgroup><optgroup label="Former Division I">${old.map(t=>`<option value="${t.id}">${esc(t.nm)} (${t.first}–${t.last})</option>`).join('')}</optgroup>`);
+}
+function yearOptions(sel,id,keep){const ys=[...(YRS[id]||[])].reverse();sel.innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');if(keep&&ys.includes(+keep))sel.value=keep}
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!el.contains(b))return;for(const x of el.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)})}
+const segv=id=>$(id).querySelector('[aria-pressed=true]').dataset.v;
+function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset.v===v)}
+function rangeOptions(a,b,from,to,first){const ys=[];for(let y=first||M.firstSeason;y<=M.lastSeason;y++)ys.push(y);for(const s of [a,b])s.innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');a.value=Math.max(from,first||M.firstSeason);b.value=Math.min(to,M.lastSeason)}
+function rangePresets(el,a,b,fn,list){el.innerHTML=list.map(([f,t,l])=>`<button data-r="${f}-${t}">${l}</button>`).join('');el.onclick=e=>{const x=e.target.closest('button');if(!x)return;const [f,t]=x.dataset.r.split('-').map(Number);a.value=Math.max(f,+a.options[0].value);b.value=Math.min(t,M.lastSeason);fn()}}
+const tourYears=()=>Object.keys(NC).map(Number).sort((a,b)=>a-b);
+
+/* ---------------- routing ---------------- */
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',ap:'vAp',ncaa:'vNcaa',dream:'vDream',coaches:'vCo',rivals:'vRv',rankings:'vRk',conf:'vConf',upsets:'vUp'};
+const H1={sim:'Any team, any season, one court',elo:'Elo by team, game by game',team:'Team history',season:'One season, game by game',ap:'The AP Poll, every week since 1949',ncaa:'The NCAA Tournament, every bracket since 1939',dream:'The all-time bracket',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time program rankings',conf:'Conferences',upsets:'Biggest upsets'};
+let LEDE={};
+function route(){
+  const parts=location.hash.slice(1).split('/').map(decodeURIComponent);let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
+  for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('h1').textContent=H1[v];$('lede').textContent=LEDE[v]||'';
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,ap:routeAp,ncaa:routeNcaa,dream:routeDream,coaches:routeCo,rivals:routeRv,rankings:routeRk,conf:routeConf,upsets:routeUp})[v](parts.slice(1));
+}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+function init(){
+  const g0=M.firstGames,yrs=tourYears();
+  LEDE={sim:`Pick two Division I team-seasons from ${sl(M.firstSeason)} to today and play the game 10,000 times. Elo comes from every game score since ${sl(g0)}; the points rating from Sports-Reference's season ratings.`,
+  elo:`Up to three programs, game by game, since ${sl(g0)}.`,
+  team:'Every Division I season a program has played: record, conference, coach, AP rank, NCAA Tournament run and Elo.',
+  season:'Every game of one team-season with the pregame Elo odds, and where it finished among Division I.',
+  ap:'The AP Top 25 for any season, week by week, and which programs have spent the most time in it.',
+  ncaa:`Every bracket from ${yrs[0]} to ${yrs[yrs.length-1]}: what happened, a one-off replay, and the odds from 10,000 reruns with each team's rating going in.`,
+  dream:'Seed the best team-seasons ever into one bracket and play it out. Change the field, the era or the rating that seeds it.',
+  coaches:'Every Division I head coach in the seasons on this site, with records, NCAA Tournament runs and the Elo of their teams.',
+  rivals:'Any two programs, every game between them in this site’s data: the series, postseason meetings, streaks and blowouts.',
+  rankings:'Programs ranked in eleven categories over any span of seasons, and by their average rank across them.',
+  conf:'Every conference’s strength in any season, and how the power leagues have risen and fallen.',
+  upsets:'The games Elo was surest about, and got wrong, and the seeds that busted brackets.'};
+  $('mK').textContent=`K = ${M.K} and ${M.HFA} Elo of home court`;$('mPer').textContent=M.perElo.toFixed(3);$('mSd').textContent=M.sd.toFixed(1);$('mNew').textContent=M.newTeam;$('mReg').textContent=Math.round(M.regress*100)+'%';
+  $('thru').textContent=`Data runs through games of ${fmtDY(+M.lastDate)}.`;
+  const my=$('myTeam');teamOptions(my);my.value=MY;setMy();my.onchange=()=>{MY=my.value;localStorage.setItem('cbbMyTeam',MY);setMy();route()};
+  setupSim();setupElo();setupTeam();setupSeason();setupAp();setupNcaa();setupDream();setupCo();setupRv();setupRk();setupConf();setupUp();
+  addEventListener('hashchange',route);route();
+  addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim);if(!$('vTeam').hidden)routeTeam([$('hTeam').value]);if(!$('vConf').hidden)drawConfChart()},150)});
+}
+function setMy(){const t=TM[MY];document.documentElement.style.setProperty('--myc',t&&t.c1||'#c8102e')}
+
+/* ---------------- head to head ---------------- */
+let lastSim=null,bestSel=null;
+const PRESETS=[['kentucky',2015,'connecticut',2024,'’15 Kentucky (38–1) vs ’24 UConn'],['indiana',1976,'nevada-las-vegas',1991,'’76 Indiana vs ’91 UNLV'],['ucla',1968,'duke',1992,'Lew Alcindor’s UCLA vs ’92 Duke'],['villanova',1985,'georgetown',1985,'’85 Villanova vs Georgetown, again'],['north-carolina-state',1983,'houston',1983,'’83 NC State vs Phi Slama Jama'],['kansas',2008,'memphis',2008,'’08 Kansas vs Memphis, again'],['gonzaga',2021,'baylor',2021,'’21 Gonzaga vs Baylor'],['michigan',2026,'florida',2025,'’26 Michigan vs ’25 Florida']];
+function setupSim(){
+  for(const s of [$('tA'),$('tB')])teamOptions(s);
+  $('tA').onchange=()=>{yearOptions($('yA'),$('tA').value,$('yA').value);simGo()};$('tB').onchange=()=>{yearOptions($('yB'),$('tB').value,$('yB').value);simGo()};
+  $('yA').onchange=$('yB').onchange=simGo;
+  seg('site',simGo);seg('model',()=>runSim());$('again').onclick=()=>runSim();
+  $('copyLink').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href);$('copyLink').textContent='Copied';setTimeout(()=>$('copyLink').textContent='Copy link',1400)};
+  const ok=PRESETS.filter(p=>SX[p[0]+'|'+p[1]]&&SX[p[2]+'|'+p[3]]);
+  $('presets').innerHTML=ok.map((p,i)=>`<button data-i="${i}">${p[4]}</button>`).join('');
+  $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=ok[b.dataset.i];go(`sim/${p[0]}-${p[1]}/${p[2]}-${p[3]}/${segv('site')}`)};
+  const eras=[[0,9999,'All-time'],[M.firstGames,9999,'Since '+sl(M.firstGames)+' (Elo era)'],[2001,9999,'Since 2000–01'],[1986,9999,'Shot-clock era (1985–86 on)'],[1951,1985,'1950–51 to 1984–85']];
+  $('bestEra').innerHTML=eras.map(([f,t,l])=>`<option value="${f}-${t}">${l}</option>`).join('');
+  $('bestEra').onchange=$('bestBy').onchange=drawBest;
+  $('best').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;bestSel=tr.dataset.k;for(const r of $('best').querySelectorAll('tr'))r.classList.toggle('sel',r===tr);const [id,y]=bestSel.split('|');$('selNote').textContent=`${sl(+y)} ${tnm(id)} picked`};
+  $('toA').onclick=()=>loadSlot('A');$('toB').onclick=()=>loadSlot('B');
+  drawBest();
+}
+function loadSlot(side){if(!bestSel)return;const [id,y]=bestSel.split('|');const o=parseSimHash();o[side]=[id,+y];go(`sim/${o.A.join('-')}/${o.B.join('-')}/${segv('site')}`);scrollTo({top:0,behavior:'smooth'})}
+function parseSimHash(){
+  const p=location.hash.slice(1).split('/');const pr=s=>{if(!s)return null;const i=s.lastIndexOf('-');const id=s.slice(0,i),y=+s.slice(i+1);return SX[id+'|'+y]?[id,y]:null};
+  const dA=SX['kentucky|2015']?['kentucky',2015]:[S[0].id,S[0].s],dB=SX['connecticut|2024']?['connecticut',2024]:[S[1].id,S[1].s];
+  return{A:pr(p[1])||(MY&&YRS[MY]?[MY,YRS[MY][YRS[MY].length-1]]:dA),B:pr(p[2])||dB,site:['n','a','b'].includes(p[3])?p[3]:'n'};
+}
+function routeSim(){
+  const o=parseSimHash();
+  $('tA').value=o.A[0];yearOptions($('yA'),o.A[0]);$('yA').value=o.A[1];
+  $('tB').value=o.B[0];yearOptions($('yB'),o.B[0]);$('yB').value=o.B[1];
+  setSeg('site',o.site);runSim();
+}
+function simGo(){go(`sim/${$('tA').value}-${$('yA').value}/${$('tB').value}-${$('yB').value}/${segv('site')}`)}
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const muOf=r=>M.mu[r.s]||70;
+const netOf=r=>r.srs!=null?r.srs:((r.off||0)+(r.df||0));
+function project(a,b,site,model,eloKey='e1'){
+  const hfaPts=M.HFA*M.perElo,h=site==='a'?1:site==='b'?-1:0;
+  const hasElo=a[eloKey]!=null&&b[eloKey]!=null,hasPts=a.srs!=null&&b.srs!=null;
+  const eloSp=hasElo?(a[eloKey]-b[eloKey])*M.perElo+h*hfaPts:null;
+  const base=(muOf(a)+muOf(b))/2,pa=base+(a.off||0)-(b.df||0),pb=base+(b.off||0)-(a.df||0);
+  const ptsSp=hasPts?netOf(a)-netOf(b)+h*hfaPts:null;
+  let used=model;if(model!=='pts'&&!hasElo)used='pts';if(model!=='elo'&&!hasPts)used='elo';if(!hasElo&&!hasPts)used='none';
+  const sp=used==='elo'?eloSp:used==='pts'?ptsSp:used==='none'?0:(eloSp+ptsSp)/2;
+  return{sp,total:Math.max(100,pa+pb),eloSp,ptsSp,used};
+}
+const Phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+function runSim(){
+  const a=SX[$('tA').value+'|'+$('yA').value],b=SX[$('tB').value+'|'+$('yB').value];if(!a||!b)return;
+  const site=segv('site'),model=segv('model'),{sp,total,used}=project(a,b,site,model),N=10000;
+  let wa=0,ot=0,blowA=0,blowB=0,sa=0,sb=0;const margins=new Int16Array(N);
+  for(let i=0;i<N;i++){
+    const m=sp+randn()*M.sd,t=Math.max(Math.abs(m)+60,total+randn()*13);
+    let x=Math.round((t+m)/2),y=Math.round((t-m)/2);
+    if(x===y){ot++;const bb=Math.max(4,Math.round(9+randn()*3)),w=1+Math.floor(Math.random()*7);if(Math.random()<1/(1+Math.exp(-sp/5))){x+=bb+w;y+=bb}else{y+=bb+w;x+=bb}}
+    sa+=x;sb+=y;if(x>y)wa++;if(x-y>=20)blowA++;if(y-x>=20)blowB++;margins[i]=x-y;
+  }
+  const pA=wa/N;
+  let cA=(TM[a.id]&&TM[a.id].c1)||'#9e1b32',cB=(TM[b.id]&&TM[b.id].c1)||'#555';
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)||0),dist=(p,q)=>Math.hypot(...rgb(p).map((v,i)=>v-rgb(q)[i]));
+  if(dist(cA,'#ffffff')<90)cA=(TM[a.id]&&TM[a.id].c2)||'#444';if(dist(cB,'#ffffff')<90)cB=(TM[b.id]&&TM[b.id].c2)||'#444';
+  if(dist(cA,cB)<110){const alt=TM[b.id]&&TM[b.id].c2||'#555';cB=dist(cA,alt)>=110&&dist('#ffffff',alt)>150?alt:'#3d4249'}
+  document.documentElement.style.setProperty('--a',cA);document.documentElement.style.setProperty('--b',cB);
+  for(const [s,r] of [['A',a],['B',b]]){
+    $('lg'+s).innerHTML=logo(r.id,true);$('yr'+s).textContent=sl(r.s)+(r.cf?' · '+r.cf:'');$('nm'+s).textContent=r.nm;
+    $('rec'+s).textContent=[rec(r),r.ap?`AP #${r.ap}`:'',resTxt(r),r.e1!=null?'Elo '+Math.round(r.e1):''].filter(Boolean).join(' · ');
+  }
+  $('scA').textContent=Math.round(sa/N);$('scB').textContent=Math.round(sb/N);
+  $('barA').style.cssText=`width:${pA*100}%;background:${cA}`;$('barB').style.cssText=`width:${(1-pA)*100}%;background:${cB}`;
+  $('pA').textContent=pct(pA);$('pB').textContent=pct(1-pA);
+  const fav=sp>=0?a:b;$('fSpread').textContent=Math.abs(sp)<.25?'Pick ’em':`${fav.nm} −${Math.abs(sp).toFixed(1)}`;
+  $('fTotal').textContent=total.toFixed(1);$('fBlow').textContent=`${pct(blowA/N)} / ${pct(blowB/N)}`;$('fOT').textContent=pct(ot/N);
+  $('modelNote').textContent=used!==model&&model!=='blend'||(model==='blend'&&used!=='blend')?(used==='pts'?'One of these seasons has no game-by-game data here, so this matchup uses the points rating only.':used==='elo'?'One of these seasons has no points rating, so this matchup uses Elo only.':'Neither rating is available for one of these seasons.'):'';
+  $('board').hidden=$('detail').hidden=false;$('status').hidden=true;
+  lastSim={margins,a,b,cA,cB};drawHist(lastSim);
+  const rows=[['Conference',x=>esc(x.cf||'—')],['Coach',x=>coachTxt(x)],['Record',rec],['AP poll',x=>x.ap0||x.ap||x.apb?`Pre ${x.ap0||'—'} · Final ${x.ap||'—'} · Best ${x.apb||'—'}`:'Unranked'],['NCAA Tournament',x=>x.nr?resTxt(x):(x.s===M.lastSeason?'Season under way':'—')],['Points per game',x=>x.pf!=null?x.pf.toFixed(1):'—'],['Allowed per game',x=>x.pa!=null?x.pa.toFixed(1):'—'],['D-I scoring average',x=>(M.mu[x.s]||0).toFixed(1)],['Offense',x=>fmt1(x.off)],['Defense',x=>fmt1(x.df)],['SRS',x=>fmt1(x.srs)],['Schedule strength',x=>fmt1(x.sos)],['Elo at end',x=>x.e1!=null?Math.round(x.e1):'—'],['Peak Elo',x=>x.pk!=null?Math.round(x.pk):'—']];
+  $('tape').innerHTML=`<thead><tr><th></th><th>${logo(a.id)}${sl(a.s)}</th><th>${logo(b.id)}${sl(b.s)}</th></tr></thead><tbody>${rows.map(([k,f])=>`<tr><td>${k}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')}</tbody>`;
+}
+function coachTxt(r){if(!r.co||!r.co.length)return'—';return r.co.map(c=>`<a href="#coaches/${encodeURIComponent(c[0])}">${esc(c[0])}</a>${r.co.length>1?` (${c[1]}–${c[2]})`:''}`).join(', ')}
+function drawHist({margins,a,b,cA,cB}){
+  const svg=$('hsvg'),W=svg.clientWidth||600,H=svg.clientHeight||280,pad={l:36,r:8,t:10,b:28};
+  const lo=-45,hi=45,bins=new Map();for(const m of margins){const k=Math.max(lo,Math.min(hi,m));bins.set(k,(bins.get(k)||0)+1)}
+  const mx=Math.max(...bins.values()),x=v=>pad.l+(v-lo)/(hi-lo+1)*(W-pad.l-pad.r),y=v=>H-pad.b-v/mx*(H-pad.t-pad.b),bw=(W-pad.l-pad.r)/(hi-lo+1);
+  let s='';for(const [k,v] of bins)s+=`<rect x="${x(k)+.5}" y="${y(v)}" width="${Math.max(1,bw-1)}" height="${H-pad.b-y(v)}" fill="${k>0?cA:k<0?cB:'#888'}" data-k="${k}" data-v="${v}"/>`;
+  let ax='';for(let t=-40;t<=40;t+=10)ax+=`<text x="${x(t)+bw/2}" y="${H-8}" text-anchor="middle">${t>0?'A +'+t:t<0?'B +'+(-t):'0'}</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}<line x1="${pad.l}" x2="${W-pad.r}" y1="${H-pad.b}" y2="${H-pad.b}"/></g>${s}`;
+  svg.onmousemove=e=>{const r=e.target.closest('rect');const tip=$('histTip');if(!r){tip.hidden=true;return}const k=+r.dataset.k;tip.hidden=false;tip.innerHTML=`${k===0?'Even':(k>0?a.nm:b.nm)+' by '+Math.abs(k)+(Math.abs(k)===45?'+':'')}: ${(r.dataset.v/100).toFixed(1)}% of games`;const bb=$('hist').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+10,bb.width-200)+'px';tip.style.top=(e.clientY-bb.top-40)+'px'};
+  svg.onmouseleave=()=>$('histTip').hidden=true;
+  const so=[...margins].sort((p,q)=>p-q);$('histNote').textContent=`Median margin: ${so[5000]>0?a.nm+' by '+so[5000]:so[5000]<0?b.nm+' by '+(-so[5000]):'even'}. Half the games land between ${so[2500]} and ${so[7500]} (A minus B).`;
+}
+function drawBest(){
+  const [f,t]=$('bestEra').value.split('-').map(Number),by=$('bestBy').value;
+  const rows=S.filter(r=>r.s>=f&&r.s<=t&&r[by]!=null&&r.s<M.lastSeason).sort((p,q)=>q[by]-p[by]).slice(0,50);
+  $('best').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Record</th><th class="l">NCAA</th><th>AP</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-k="${r.id}|${r.s}"${mine(r.id)}><td>${i+1}</td><td class="l">${sl(r.s)} ${tlink(r.id,r.s)}</td><td>${rec(r)}</td><td class="l">${r.nr===8?'<span class="trophy">🏆</span> ':''}${resTxt(r)}</td><td>${r.ap||'—'}</td><td>${fmt1(r.srs)}</td><td>${r.e1!=null?Math.round(r.e1):'—'}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- Elo by team ---------------- */
+let eTeams=[];const ECOL=['var(--c1)','var(--c2)','var(--c3)'];
+function setupElo(){
+  teamOptions($('eTeam'));rangeOptions($('eFrom'),$('eTo'),M.firstGames,M.lastSeason,M.firstGames);
+  $('eAdd').onclick=()=>{const v=$('eTeam').value;if(v&&!eTeams.includes(v)&&eTeams.length<3){eTeams.push(v);eloGo()}};
+  $('eFrom').onchange=$('eTo').onchange=eloGo;
+  rangePresets($('ePresets'),$('eFrom'),$('eTo'),eloGo,[[0,9999,'All seasons'],[2001,9999,'Since 2000–01'],[2011,9999,'Since 2010–11'],[M.lastSeason-4,9999,'Last 5 seasons']]);
+  $('chips').onclick=e=>{const b=e.target.closest('button[data-id]');if(b){eTeams=eTeams.filter(x=>x!==b.dataset.id);eloGo()}};
+}
+function eloGo(){go(`elo/${eTeams.join(',')}/${$('eFrom').value}-${$('eTo').value}`)}
+function routeElo(p){
+  eTeams=(p[0]?p[0].split(','):[]).filter(x=>TM[x]).slice(0,3);
+  if(!eTeams.length)eTeams=MY?[MY]:['duke','north-carolina','kentucky'].filter(x=>TM[x]);
+  if(p[1]){const [f,t]=p[1].split('-');$('eFrom').value=Math.max(+f,M.firstGames);$('eTo').value=Math.min(+t,M.lastSeason)}
+  $('chips').innerHTML=eTeams.map((id,i)=>`<span class="chip"><i style="background:${ECOL[i]}"></i>${logo(id)}${esc(tnm(id))}<button data-id="${id}" aria-label="Remove ${esc(tnm(id))}">×</button></span>`).join('');
+  $('eNote').hidden=false;const f=+$('eFrom').value,t=+$('eTo').value,decs=[];for(let d=decOf(f);d<=decOf(t);d+=10)decs.push(d);
+  $('esvg').innerHTML='<text x="20" y="30" fill="currentColor">Loading games…</text>';
+  loadDecs(decs).then(()=>drawElo());
+}
+function eloSeries(id,f,t){
+  const ti=T.findIndex(x=>x.id===id),out=[];
+  const arrs=[];for(let d=decOf(f);d<=decOf(t);d+=10)if(GD[d]&&GD[d]._v)arrs.push(GD[d]._v);
+  for(const arr of arrs)for(const g of arr){if(g.length<12)continue;const y=seasonOfD(g[0]);if(y<f||y>t)continue;
+    if(g[1]===ti)out.push({d:g[0],y,e:g[9]+g[11],g,home:1});else if(g[2]===ti)out.push({d:g[0],y,e:g[10]-g[11],g,home:0})}
+  return out;
+}
+function drawElo(){
+  const f=+$('eFrom').value,t=+$('eTo').value;
+  const ser=eTeams.map(id=>eloSeries(id,f,t));const svg=$('esvg'),W=svg.clientWidth||900,H=svg.clientHeight||440,pad={l:46,r:16,t:16,b:30};
+  const all=ser.flat();if(!all.length){svg.innerHTML='<text x="20" y="30" fill="currentColor">No games in these seasons.</text>';$('eleg').innerHTML='';return}
+  const d2n=d=>{const s=String(d);return Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8))};
+  // compress off-seasons: x is game index within season + season offset
+  const seasons=[];for(let y=f;y<=t;y++)seasons.push(y);
+  const sx=y=>(y-f)/(t-f+1),span=1/(t-f+1);
+  const xOf=p=>{const st=d2n((p.y-1)*10000+1101),en=d2n(p.y*10000+410);return sx(p.y)+span*Math.max(0,Math.min(1,(d2n(p.d)-st)/(en-st)))*.92};
+  const lo=Math.min(...all.map(p=>p.e))-20,hi=Math.max(...all.map(p=>p.e))+20;
+  const X=v=>pad.l+v*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(H-pad.t-pad.b);
+  let ax='';const step=Math.max(1,Math.ceil((t-f+1)/12));for(let y=f;y<=t;y+=step)ax+=`<text x="${X(sx(y)+span*.45)}" y="${H-8}" text-anchor="middle">${t-f>14?y:sl(y)}</text>`;
+  for(let v=Math.ceil(lo/100)*100;v<=hi;v+=100)ax+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid" stroke-dasharray="${v===1500?'':'2 4'}"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  let paths='',marks='';
+  ser.forEach((s,i)=>{if(!s.length)return;let d='',py=null;for(const p of s){d+=(py!==p.y?'M':'L')+X(xOf(p)).toFixed(1)+','+Y(p.e).toFixed(1);py=p.y}
+    paths+=`<path d="${d}" fill="none" stroke="${ECOL[i]}" stroke-width="2"/>`;
+    const mx=s.reduce((a,b)=>b.e>a.e?b:a),mn=s.reduce((a,b)=>b.e<a.e?b:a);
+    marks+=`<text x="${X(xOf(mx))}" y="${Y(mx.e)-6}" text-anchor="middle" fill="${ECOL[i]}" font-size="16">★</text><text x="${X(xOf(mn))}" y="${Y(mn.e)+16}" text-anchor="middle" fill="${ECOL[i]}" font-size="12">▼</text>`;
+    for(const y of seasons){const r=SX[eTeams[i]+'|'+y];if(r&&r.nr===8){const last=s.filter(p=>p.y===y).pop();if(last)marks+=`<text x="${X(xOf(last))}" y="${Y(last.e)-8}" text-anchor="middle" font-size="14">🏆</text>`}}
+    const last=s[s.length-1],t2=TM[eTeams[i]];if(t2&&t2.logo)marks+=`<image href="${t2.logo}" x="${X(xOf(last))-11}" y="${Y(last.e)-11}" width="22" height="22"/>`;
+  });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}</g>${paths}${marks}<line id="eHair" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.onmousemove=e=>{const bb=svg.getBoundingClientRect(),mx=(e.clientX-bb.left)*W/bb.width;let best=null;
+    ser.forEach((s,i)=>{for(const p of s){const dx=Math.abs(X(xOf(p))-mx);if(!best||dx<best.dx||(dx===best.dx&&Math.abs(Y(p.e)-(e.clientY-bb.top))<Math.abs(Y(best.p.e)-(e.clientY-bb.top))))best={dx,p,i}}});
+    const tip=$('etip');if(!best||best.dx>20){tip.hidden=true;return}
+    const p=best.p,g=p.g,me=eTeams[best.i],op=gTeam(p.home?g[2]:g[1]),ms=p.home?g[3]:g[4],os=p.home?g[4]:g[3];
+    $('eHair').setAttribute('x1',X(xOf(p)));$('eHair').setAttribute('x2',X(xOf(p)));$('eHair').setAttribute('visibility','visible');
+    tip.hidden=false;tip.innerHTML=`<b>${esc(tnm(me))}</b> · ${fmtDY(p.d)}<br>${ms>os?'W':'L'} ${ms}–${os} ${g[5]?'vs':p.home?'vs':'at'} ${op[0]==='~'?esc(op.slice(1)):esc(tnm(op))} ${KIND[g[6]]?'('+KIND[g[6]]+')':''}<br>Elo after: <b>${Math.round(p.e)}</b>`;
+    tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-240)+'px';tip.style.top=Math.max(0,e.clientY-bb.top-70)+'px'};
+  svg.onmouseleave=()=>{$('etip').hidden=true;const h=$('eHair');if(h)h.setAttribute('visibility','hidden')};
+  $('eleg').innerHTML=`<thead><tr><th class="l">Team</th><th>Games</th><th>Record</th><th>Titles</th><th>Final Fours</th><th class="l">Peak Elo</th><th class="l">Lowest Elo</th></tr></thead><tbody>${ser.map((s,i)=>{if(!s.length)return'';const id=eTeams[i];let w=0,l=0;for(const p of s){const g=p.g,ms=p.home?g[3]:g[4],os=p.home?g[4]:g[3];ms>os?w++:l++}const rs=S.filter(r=>r.id===id&&r.s>=f&&r.s<=t);const mx=s.reduce((a,b)=>b.e>a.e?b:a),mn=s.reduce((a,b)=>b.e<a.e?b:a);
+    return `<tr><td class="l"><span class="sw" style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:${ECOL[i]}"></span>${tlink(id)}</td><td>${s.length}</td><td>${w}–${l}</td><td>${rs.filter(r=>r.nr===8).length}</td><td>${rs.filter(r=>r.nr>=6).length}</td><td class="l">${Math.round(mx.e)} (${fmtDY(mx.d)})</td><td class="l">${Math.round(mn.e)} (${fmtDY(mn.d)})</td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------------- team history ---------------- */
+function setupTeam(){teamOptions($('hTeam'));$('hTeam').onchange=()=>go('team/'+$('hTeam').value);$('hTbl').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr)go(`season/${$('hTeam').value}/${tr.dataset.y}`)}}
+function teamSummary(id,f=0,t=9999){
+  const rs=S.filter(r=>r.id===id&&r.s>=f&&r.s<=t);let w=0,l=0,nw=0,nl=0;for(const r of rs){w+=r.w||0;l+=r.l||0;nw+=r.nw||0;nl+=r.nl||0}
+  const el=rs.filter(r=>r.e1!=null);
+  return{rs,w,l,nw,nl,apps:rs.filter(r=>r.nr).length,s16:rs.filter(r=>r.nr>=4).length,e8:rs.filter(r=>r.nr>=5).length,f4:rs.filter(r=>r.nr>=6).length,t:rs.filter(r=>r.nr===8).length,
+    one:rs.reduce((a,r)=>a+(r.ap1||0),0),apw:rs.reduce((a,r)=>a+(r.apw||0),0),apt10:rs.filter(r=>r.ap&&r.ap<=10).length,
+    peak:el.length?Math.max(...el.map(r=>r.pk)):null,avg:el.length?el.reduce((a,r)=>a+r.e1,0)/el.length:null,n:rs.length};
+}
+function routeTeam(p){
+  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('hTeam').value=id;const t=TM[id],s=teamSummary(id);
+  document.documentElement.style.setProperty('--a',t.c1||'#9e1b32');
+  const best=s.rs.filter(r=>r.e1!=null).sort((a,b)=>b.e1-a.e1)[0];
+  $('hHead').innerHTML=`${logo(id,true)}<div>${esc(t.nm)}<small>${t.first===t.last?sl(t.first):sl(t.first)+' to '+(t.active?'today':sl(t.last))} in Division I on this site · ${esc(t.cf||'')}${t.active?'':' (last conference)'}</small></div>`;
+  $('hFacts').innerHTML=[[`${s.w}–${s.l}`,`Record (${(s.w/Math.max(1,s.w+s.l)*100).toFixed(1)}%)`],[s.t?'🏆 '.repeat(Math.min(s.t,4))+(s.t>4?s.t:''):'0','National titles'],[s.f4,'Final Fours'],[`${s.apps} · ${s.nw}–${s.nl}`,'NCAA trips · record'],[s.one,'Weeks at AP #1'],[best?`${Math.round(best.e1)} (${sl(best.s)})`:'—','Best season-end Elo']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+  const rows=[...s.rs].reverse();
+  $('hTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Conf</th><th class="l">Coach</th><th>Record</th><th>AP pre</th><th>AP final</th><th class="l">NCAA Tournament</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${rows.map(r=>`<tr data-y="${r.s}"><td class="l">${sl(r.s)}${r.nm!==t.nm?` <span class="note">${esc(r.nm)}</span>`:''}</td><td class="l">${esc(r.cf||'')}</td><td class="l">${r.co?r.co.map(c=>esc(c[0])).join(', '):'—'}</td><td>${rec(r)}</td><td>${r.ap0||''}</td><td>${r.ap||''}</td><td class="l">${r.nr===8?'<span class="trophy">🏆</span> ':''}${resTxt(r)}</td><td>${fmt1(r.srs)}</td><td>${r.e1!=null?Math.round(r.e1):''}</td></tr>`).join('')}</tbody>`;
+  drawTeamChart(id,s.rs);
+}
+function drawTeamChart(id,rs){
+  const svg=$('hsvg2'),W=svg.clientWidth||900,H=svg.clientHeight||220,pad={l:44,r:10,t:12,b:26};
+  const pts=rs.filter(r=>r.srs!=null);if(!pts.length){svg.innerHTML='';return}
+  const f=pts[0].s,t=pts[pts.length-1].s,vals=pts.map(r=>r.srs),lo=Math.min(-5,...vals),hi=Math.max(5,...vals);
+  const X=y=>pad.l+(y-f)/Math.max(1,t-f)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(H-pad.t-pad.b),bw=Math.max(2,(W-pad.l-pad.r)/Math.max(1,t-f+1)-2);
+  let ax='';for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)ax+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v>0?'+'+v:v}</text>`;
+  const step=Math.max(1,Math.ceil((t-f+1)/14));for(let y=f;y<=t;y+=step)ax+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
+  const c=TM[id].c1||'var(--acc)';
+  const bars=pts.map(r=>`<rect data-y="${r.s}" x="${X(r.s)-bw/2}" width="${bw}" y="${Math.min(Y(0),Y(r.srs))}" height="${Math.abs(Y(r.srs)-Y(0))}" fill="${r.nr===8?'#c9a227':r.nr>=6?c:r.nr?c:'var(--mute)'}" opacity="${r.nr?1:.45}"/>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}</g>${bars}`;
+  svg.onmousemove=e=>{const r0=e.target.closest('rect');const tip=$('htip');if(!r0){tip.hidden=true;return}const r=SX[id+'|'+r0.dataset.y];tip.hidden=false;tip.innerHTML=`<b>${sl(r.s)}</b> ${rec(r)}<br>SRS ${fmt1(r.srs)}${r.e1!=null?' · Elo '+Math.round(r.e1):''}<br>${resTxt(r)||'No NCAA Tournament'}`;const bb=$('hfig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+10,bb.width-200)+'px';tip.style.top=(e.clientY-bb.top-60)+'px'};
+  svg.onmouseleave=()=>$('htip').hidden=true;svg.onclick=e=>{const r0=e.target.closest('rect');if(r0)go(`season/${id}/${r0.dataset.y}`)};
+}
+
+/* ---------------- season ---------------- */
+function setupSeason(){
+  teamOptions($('sTeam'));
+  $('sTeam').onchange=()=>{yearOptions($('sYear'),$('sTeam').value,$('sYear').value);go(`season/${$('sTeam').value}/${$('sYear').value}`)};
+  $('sYear').onchange=()=>go(`season/${$('sTeam').value}/${$('sYear').value}`);
+  const step=d=>{const ys=YRS[$('sTeam').value],i=ys.indexOf(+$('sYear').value)+d;if(i>=0&&i<ys.length)go(`season/${$('sTeam').value}/${ys[i]}`)};
+  $('sPrev').onclick=()=>step(-1);$('sNext').onclick=()=>step(1);
+  $('sSim').onclick=()=>{const o=parseSimHash();go(`sim/${$('sTeam').value}-${$('sYear').value}/${o.B.join('-')}/n`)};
+  $('stTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+}
+function routeSeason(p){
+  const id=TM[p[0]]?p[0]:(MY||'kentucky');$('sTeam').value=id;yearOptions($('sYear'),id);
+  const ys=YRS[id];const y=ys.includes(+p[1])?+p[1]:ys[ys.length-1];$('sYear').value=y;
+  const r=SX[id+'|'+y],t=TM[id];document.documentElement.style.setProperty('--a',t.c1||'#9e1b32');
+  $('sHead').innerHTML=`${logo(id,true)}<div>${sl(y)} ${esc(r.nm)}<small>${esc(r.cf||'')}${r.co?' · '+r.co.map(c=>esc(c[0])).join(', '):''}</small></div>`;
+  $('sFacts').innerHTML=[[rec(r),'Record'],[r.ap?'#'+r.ap:(r.apb?'Best #'+r.apb:'—'),r.ap?'Final AP rank':'AP poll'],[r.nr?(r.nr===8?'🏆 Champion':RES[r.nr]):'—',r.sd?`NCAA (${r.sd} seed)`:'NCAA Tournament'],[fmt1(r.srs),'SRS'],[r.e1!=null?Math.round(r.e1):'—','Elo at end'],[r.pk!=null?Math.round(r.pk):'—','Peak Elo']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+  $('sTbl').innerHTML='<tbody><tr><td>Loading games…</td></tr></tbody>';
+  loadDecs([decOf(y)]).then(()=>{
+    const ti=T.findIndex(x=>x.id===id),arr=(GD[decOf(y)]&&GD[decOf(y)]._v)||[],gs=arr.filter(g=>seasonOfD(g[0])===y&&(g[1]===ti||g[2]===ti));
+    if(!gs.length){$('sTbl').innerHTML=`<tbody><tr><td class="l">No game-by-game results for this season yet. Game data on this site covers ${M.gameSeasons.length} seasons, ${sl(M.gameSeasons[0])} to ${sl(M.gameSeasons[M.gameSeasons.length-1])}.</td></tr></tbody>`;}
+    else $('sTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Opponent</th><th></th><th>Result</th><th>Win chance</th><th>Elo change</th><th>Elo after</th></tr></thead><tbody>${gs.map(g=>{const h=g[1]===ti,op=gTeam(h?g[2]:g[1]),ms=h?g[3]:g[4],os=h?g[4]:g[3],orank=h?g[8]:g[7];
+      let wc='',dc='',ea='';if(g.length>=12){const me=h?g[9]:g[10],ot=h?g[10]:g[9],dif=me-ot+(g[5]?0:(h?1:-1)*M.HFA);wc=pct(1/(1+10**(-dif/400)));const ch=h?g[11]:-g[11];dc=fmt1(ch);ea=Math.round(me+ch)}
+      return `<tr${op===MY?' class="mine"':''}><td class="l">${fmtD(g[0])}</td><td class="l">${orank?`<span class="rk">${orank}</span>`:''}${op[0]==='~'?oppName(op):`<a href="#season/${op}/${y}" style="color:inherit;text-decoration:none">${tlink(op,y)}</a>`}${kindBadge(g[6])}</td><td>${g[5]?'neutral':h?'home':'away'}</td><td class="${ms>os?'w':'lo'}">${ms>os?'W':'L'} ${ms}–${os}</td><td>${wc}</td><td>${dc}</td><td>${ea}</td></tr>`}).join('')}</tbody>`;
+  });
+  const rows=(BYY[y]||[]).filter(x=>x.e1!=null||x.srs!=null).sort((a,b)=>(b.e1??-1e9)-(a.e1??-1e9)||(b.srs??0)-(a.srs??0));
+  $('stH').textContent=`${sl(y)}: every Division I team`;$('stNote').textContent=`${rows.length} teams, ranked by Elo after the season's last game (by SRS where there is no Elo). Tap a row for that team's season.`;
+  $('stTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th class="l">Conf</th><th>Record</th><th>AP</th><th class="l">NCAA</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${rows.map((x,i)=>`<tr data-k="${x.id}/${y}"${x.id===id?' class="sel"':mine(x.id)}><td>${i+1}</td><td class="l">${tlink(x.id,y)}</td><td class="l">${esc(x.cf||'')}</td><td>${rec(x)}</td><td>${x.ap||''}</td><td class="l">${x.nr===8?'🏆 ':''}${resTxt(x)}</td><td>${fmt1(x.srs)}</td><td>${x.e1!=null?Math.round(x.e1):''}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- AP poll ---------------- */
+function setupAp(){
+  const ys=Object.keys(PL).map(Number).sort((a,b)=>b-a);$('pYear').innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');
+  $('pYear').onchange=()=>go('ap/'+$('pYear').value);
+  const step=d=>{const i=ys.indexOf(+$('pYear').value)-d;if(i>=0&&i<ys.length)go('ap/'+ys[i])};$('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
+  teamOptions($('pHl'));$('pHl').onchange=drawPollGrid;
+  $('pGrid').onclick=e=>{const c=e.target.closest('[data-id]');if(c)go(`season/${c.dataset.id}/${$('pYear').value}`)};
+  rangeOptions($('paFrom'),$('paTo'),1949,M.lastSeason,ys[ys.length-1]);$('paFrom').onchange=$('paTo').onchange=drawPollAll;seg('paSort',drawPollAll);
+  rangePresets($('paPresets'),$('paFrom'),$('paTo'),drawPollAll,[[0,9999,'All-time'],[1986,9999,'Shot-clock era'],[2001,9999,'Since 2000–01'],[2011,9999,'Since 2010–11'],[1949,1975,'1949–1975']]);
+  $('paTbl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go('team/'+tr.dataset.id)};
+  $('preTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+}
+function routeAp(p){const ys=Object.keys(PL).map(Number);const y=ys.includes(+p[0])?+p[0]:Math.max(...ys);$('pYear').value=y;if(!$('pHl').value&&MY)$('pHl').value=MY;drawPollGrid();drawPollAll()}
+function drawPollGrid(){
+  const y=+$('pYear').value,P=PL[y],hl=$('pHl').value;if(!P)return;
+  const n=Math.max(...Object.values(P.r).flatMap(a=>a));const byW=P.w.map((_,wi)=>{const m={};for(const [id,rk] of Object.entries(P.r))if(rk[wi])m[rk[wi]]=(m[rk[wi]]||[]).concat(id);return m});
+  $('pH').textContent=`${sl(y)} AP Top ${n}, week by week`;
+  const one=Object.entries(P.r).filter(([,rk])=>rk.includes(1)).map(([id,rk])=>`${esc(tnm(id))} (${rk.filter(x=>x===1).length})`).join(', ');
+  $('pNote').textContent=`Weeks at #1: ${one||'—'}. Tap a logo for that team's season.`;
+  const cell=id=>{const t=TM[id];return `<div class="pc${id===hl?' hl':''}${id===MY?' mine':''}" data-id="${id}" title="${esc(tnm(id))}">${logo(id)}<span>${esc(t&&t.ab||tnm(id).slice(0,6))}</span></div>`};
+  $('pGrid').innerHTML=`<thead><tr><th>#</th>${P.w.map(w=>`<th style="text-align:center">${esc(w)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:n},(_,i)=>`<tr><td>${i+1}</td>${byW.map(m=>`<td>${(m[i+1]||[]).map(cell).join('')}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+function drawPollAll(){
+  const f=+$('paFrom').value,t=+$('paTo').value,k=segv('paSort'),A={};
+  for(const [ys,P] of Object.entries(PL)){const y=+ys;if(y<f||y>t)continue;for(const [id,rk] of Object.entries(P.r)){const a=A[id]=A[id]||{id,pts:0,one:0,t5:0,on:0,pre:0,seasons:0};a.seasons++;for(const x of rk)if(x){a.on++;a.pts+=Math.max(0,26-x);if(x===1)a.one++;if(x<=5)a.t5++}if(rk[0]===1&&/^pre/i.test(P.w[0]))a.pre++}}
+  const rows=Object.values(A).sort((a,b)=>b[k]-a[k]||b.pts-a.pts).slice(0,60),mx=rows.length?rows[0][k]||1:1;
+  $('paTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th class="l"></th><th>Poll points</th><th>Weeks at #1</th><th>Top 5</th><th>Weeks ranked</th><th>Preseason #1</th><th>Seasons ranked</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-id="${r.id}"${mine(r.id)}><td>${i+1}</td><td class="l">${tlink(r.id)}</td><td class="l"><div class="bars"><i style="width:${Math.max(2,r[k]/mx*140)}px;background:${(TM[r.id]&&TM[r.id].c1)||'var(--acc)'}"></i></div></td><td>${r.pts}</td><td>${r.one}</td><td>${r.t5}</td><td>${r.on}</td><td>${r.pre}</td><td>${r.seasons}</td></tr>`).join('')}</tbody>`;
+  const pre=[];for(const [ys,P] of Object.entries(PL)){if(!/^pre/i.test(P.w[0]||''))continue;for(const [id,rk] of Object.entries(P.r))if(rk[0]===1)pre.push(SX[id+'|'+ys]||{id,s:+ys,w:0,l:0,nm:tnm(id)})}
+  pre.sort((a,b)=>b.s-a.s);
+  $('preTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Preseason #1</th><th>Record</th><th>Final AP</th><th class="l">NCAA Tournament</th></tr></thead><tbody>${pre.map(r=>`<tr data-k="${r.id}/${r.s}"${mine(r.id)}><td class="l">${sl(r.s)}</td><td class="l">${tlink(r.id,r.s)}</td><td>${rec(r)}</td><td>${r.ap||'—'}</td><td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)||(r.s===M.lastSeason?'Under way':'Missed')}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- brackets: shared tree, layout and simulation ---------------- */
+// Build a tree from a list of games [region, round, seed1, id1, pts1, seed2, id2, pts2, date, site, kind] (winner first)
+function buildTree(games){
+  const last={},nodes=[];let gi=0;
+  for(const g of games){if(g[10]==='x')continue;
+    const mk=(id,seed)=>last[id]||{leaf:1,id,seed};
+    let kids=[mk(g[3],g[2]),mk(g[6],g[5])],sc=[g[4],g[7]];
+    const ord=k=>k.leaf?(k.seed||99)+1000:k.i;   // earlier game (higher in the bracket) first; byes and seeds after
+    if(kids[0].leaf&&kids[1].leaf?kids[1].seed<kids[0].seed:ord(kids[1])<ord(kids[0])){kids=[kids[1],kids[0]];sc=[sc[1],sc[0]]}
+    const node={i:gi++,reg:g[0],r:g[1],kids,sc,w:g[3],date:g[8],site:g[9]};nodes.push(node);last[g[3]]=node;
+  }
+  return{nodes,root:nodes[nodes.length-1]};
+}
+const nodeTeam=k=>k.leaf?k.id:k.w;
+const nodeSeed=k=>k.leaf?k.seed:nodeSeed(k.kids[0].leaf||nodeTeam(k.kids[0])===k.w?k.kids[0]:k.kids[1]);
+function seedOf(k){if(k.leaf)return k.seed;const w=k.w;for(const c of k.kids)if(nodeTeam(c)===w)return seedOf(c);return 0}
+// lay out the part of the tree inside one region; nodes from other regions become team lines
+function layRegion(root,inReg,opts){
+  const BW=172,GW=26,LH=22,GH=46,GAP=10;let slot=0;const boxes=[],lines=[];let maxDepth=0;
+  const depthOf=(n,d)=>{maxDepth=Math.max(maxDepth,d);for(const k of n.kids)if(!k.leaf&&inReg(k))depthOf(k,d+1)};depthOf(root,0);
+  function lay(n,d){
+    const ys=[];for(const k of n.kids)if(!k.leaf&&inReg(k))ys.push(lay(k,d+1));
+    let y;if(ys.length===2)y=(ys[0]+ys[1])/2;else if(ys.length===1)y=ys[0]+(n.kids[0].leaf||!inReg(n.kids[0])?-GH/3:GH/3);else{y=slot*(GH+GAP)+GH/2;slot++}
+    const x=(maxDepth-d)*(BW+GW);boxes.push({n,x,y});
+    for(const k of n.kids)if(!k.leaf&&inReg(k)){const c=boxes.find(b=>b.n===k);lines.push(`M${c.x+BW},${c.y}H${c.x+BW+GW/2}V${y}H${x}`)}
+    return y;
+  }
+  lay(root,0);const minY=Math.min(...boxes.map(b=>b.y))-GH/2;for(const b of boxes)b.y-=minY-18;
+  const H=Math.max(...boxes.map(b=>b.y))+GH/2+4,W=(maxDepth+1)*(BW+GW);
+  const off=minY-18;const ln=lines.map(l=>l.replace(/([MHV])([\d.\-]+)(?:,([\d.\-]+))?/g,(m,c,a,b)=>c==='V'?`V${(+a-off).toFixed(1)}`:c==='M'?`M${a},${(+b-off).toFixed(1)}`:m));
+  const html=boxes.map(({n,x,y})=>`<div class="bg" style="left:${x}px;top:${y-GH/2}px">${n.kids.map((k,i)=>{const id=nodeTeam(k),seed=seedOf(k),won=id===n.w,sc=n.sc&&n.sc[i]!=null?n.sc[i]:'';const yr=opts.yr?opts.yr(id):null;
+    return `<div class="t ${n.w?(won?'win':'lose'):''}${id===MY||String(id).split('|')[0]===MY?' mine':''}" data-id="${esc(id)}" title="${esc(opts.label(id))}${n.site?' · at '+esc(n.site):''}"><span class="s">${seed||''}</span>${opts.logo(id)}<span class="n">${esc(opts.short(id))}</span><span class="p">${sc}</span></div>`}).join('')}</div>`).join('');
+  return `<div class="brk"><div class="inner" style="width:${W}px;height:${H}px"><svg class="blines" width="${W}" height="${H}"><path d="${ln.join('')}"/></svg>${html}</div></div>`;
+}
+function renderBracket(el,tree,regions,opts){
+  const regName=r=>{const m=regions.find(x=>x.toLowerCase().replace(/[^a-z]/g,'')===String(r).replace(/[^a-z]/g,''));return m||String(r).replace(/^./,c=>c.toUpperCase())};
+  const ri=r=>{const i=regions.indexOf(regName(r));return i<0?99:i};
+  const regsUsed=[...new Set(tree.nodes.map(n=>n.reg))].sort((a,b)=>ri(a)-ri(b));
+  let h='';
+  for(const reg of regsUsed.filter(r=>r!=='national')){const rn=tree.nodes.filter(n=>n.reg===reg);const root=rn.reduce((a,b)=>b.r>a.r||(b.r===a.r&&b.i>a.i)?b:a);h+=`<div><h3 style="margin:0 0 6px;font:600 20px 'Barlow Condensed'">${esc(regName(reg))}</h3>${layRegion(root,n=>n.reg===reg,opts)}</div>`}
+  const nat=tree.nodes.filter(n=>n.reg==='national');
+  if(nat.length)h+=`<div><h3 style="margin:0 0 6px;font:600 20px 'Barlow Condensed'">${nat.length>=3?'Final Four':'National'}</h3>${layRegion(tree.root,n=>n.reg==='national',opts)}</div>`;
+  el.innerHTML=h;
+}
+// simulate a tree: prob(a,b) -> chance a beats b; returns new tree with winners (and no scores)
+function simTree(tree,prob,scoreFn){
+  const map=new Map();
+  for(const n of tree.nodes){const kids=n.kids.map(k=>k.leaf?k:map.get(k));const a=nodeTeam(kids[0]),b=nodeTeam(kids[1]);const p=prob(a,b),w=Math.random()<p?a:b;
+    const nn={...n,kids,w,sc:scoreFn?scoreFn(a,b,w):null};map.set(n,nn)}
+  const nodes=tree.nodes.map(n=>map.get(n));return{nodes,root:nodes[nodes.length-1]};
+}
+function oddsTable(tree,prob,N=10000){
+  // depth of each node from the root; reaching depth d means having won the games below it
+  const depth=new Map();const setD=(n,d)=>{depth.set(n,d);for(const k of n.kids)if(!k.leaf)setD(k,d+1)};setD(tree.root,0);
+  const maxD=Math.max(...depth.values());const cnt={};const teams=new Set();
+  for(const n of tree.nodes)for(const k of n.kids)if(k.leaf)teams.add(k.id);
+  for(const t of teams)cnt[t]=new Float64Array(maxD+2);
+  const order=tree.nodes;const win=new Map();
+  for(let s=0;s<N;s++){for(const n of order){const a=n.kids[0].leaf?n.kids[0].id:win.get(n.kids[0]),b=n.kids[1].leaf?n.kids[1].id:win.get(n.kids[1]);const w=Math.random()<prob(a,b)?a:b;win.set(n,w);cnt[w][depth.get(n)]+=1}}
+  return{cnt,maxD,teams:[...teams],N};
+}
+const ROUNDN=d=>({0:'Champion',1:'Final',2:'Final Four',3:'Elite Eight',4:'Sweet 16',5:'Round of 32',6:'Round of 64'})[d]||'Round '+d;
+
+/* ---------------- NCAA tournament ---------------- */
+let nTree=null,nYear=null;
+function setupNcaa(){
+  const ys=tourYears().reverse();$('nYear').innerHTML=ys.map(y=>`<option value="${y}">${y}</option>`).join('');
+  $('nYear').onchange=()=>go('ncaa/'+$('nYear').value);
+  const step=d=>{const i=ys.indexOf(+$('nYear').value)-d;if(i>=0&&i<ys.length)go('ncaa/'+ys[i])};$('nPrev').onclick=()=>step(-1);$('nNext').onclick=()=>step(1);
+  seg('nMode',drawNcaa);seg('nModel',()=>{drawNcaa();drawNcaaSim()});$('nAgain').onclick=drawNcaa;
+  $('nBr').onclick=e=>{const t=e.target.closest('[data-id]');if(t)go(`season/${t.dataset.id}/${nYear}`)};
+  $('nSim').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go(`season/${tr.dataset.id}/${nYear}`)};
+  $('chSort').onchange=drawChamps;$('chTbl').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr){go('ncaa/'+tr.dataset.y);scrollTo({top:0,behavior:'smooth'})}};
+  const yy=tourYears();rangeOptions($('nrFrom'),$('nrTo'),yy[0],M.lastSeason,yy[0]);$('nrFrom').onchange=$('nrTo').onchange=drawNcaaRecords;seg('nrSort',drawNcaaRecords);
+  $('nrTbl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go('team/'+tr.dataset.id)};
+  drawChamps();drawSeeds();drawNcaaRecords();
+}
+function routeNcaa(p){const ys=tourYears();const y=ys.includes(+p[0])?+p[0]:ys[ys.length-1];$('nYear').value=y;nYear=y;nTree=buildTree(NC[y].games);drawNcaa();drawNcaaSim()}
+function ratingProb(y,model,key='et'){
+  const R=id=>SX[id+'|'+y]||{};
+  return (a,b)=>{const ra=R(a),rb=R(b);const ea=ra[key]??ra.e1,eb=rb[key]??rb.e1;let pe=null,pp=null;
+    if(ea!=null&&eb!=null)pe=1/(1+10**(-(ea-eb)/400));if(ra.srs!=null&&rb.srs!=null)pp=Phi((ra.srs-rb.srs)/M.sd);
+    if(model==='elo')return pe??pp??.5;if(model==='pts')return pp??pe??.5;return pe!=null&&pp!=null?(pe+pp)/2:(pe??pp??.5)}
+}
+function scoreFor(y){return (a,b,w)=>{const ra=SX[a+'|'+y]||{},rb=SX[b+'|'+y]||{},mu=M.mu[y]||70;let sa=Math.round(mu+(ra.off||0)-(rb.df||0)+randn()*8),sb=Math.round(mu+(rb.off||0)-(ra.df||0)+randn()*8);
+  if((w===a)!==(sa>sb)){[sa,sb]=[sb,sa]}if(sa===sb){w===a?sa++:sb++}return[sa,sb]}}
+const bOpts=y=>({label:id=>tnm(id),short:id=>(TM[id]&&TM[id].nm)||id,logo:id=>logo(id)});
+function drawNcaa(){
+  const y=nYear,b=NC[y],mode=segv('nMode');$('nAgain').hidden=mode!=='once';
+  let tree=nTree;if(mode==='once')tree=simTree(nTree,ratingProb(y,segv('nModel')),scoreFor(y));
+  renderBracket($('nBr'),tree,b.regions,bOpts(y));
+  const ch=tree.root.w,r=SX[ch+'|'+y];
+  $('nChamp').innerHTML=`${logo(ch,true)}<div>${mode==='once'?'This replay’s champion: ':y+' champion: '}${esc(r?r.nm:tnm(ch))}<small style="display:block;font:500 15px Barlow;color:#a9adb3">${r?`${rec(r)}${r.sd?' · '+r.sd+' seed':''}${r.co?' · '+esc(r.co[0][0]):''}${mode==='once'&&b.champ!==ch?' · really won by '+esc(tnm(b.champ)):''}`:''}</small></div>`;
+  $('nH').textContent=`${y} bracket${mode==='once'?' (one replay)':''}`;
+  $('nNote').textContent=`${b.field} teams. ${b.games.some(g=>g[1]<0)?'Opening-round (First Four) games are at the far left of their region. ':''}${mode==='once'?'Every game is replayed with the winner drawn from each team’s rating entering the tournament; scores come from the points ratings. ':'Winners are bold. '}Tap a team for its season.`;
+}
+function drawNcaaSim(){
+  const y=nYear,{cnt,maxD,teams,N}=oddsTable(nTree,ratingProb(y,segv('nModel')));
+  const cols=[];for(let d=maxD;d>=0;d--)cols.push(d);
+  const rows=teams.map(id=>({id,c:cnt[id],r:SX[id+'|'+y]||{}})).sort((a,b)=>b.c[0]-a.c[0]||b.c[1]-a.c[1]||b.c[2]-a.c[2]);
+  const real=id=>{const r=SX[id+'|'+y];return r?r.nr:0};
+  $('nSimNote').textContent=`Each team's chance to win each round, from its Elo entering the tournament${segv('nModel')==='blend'?' blended with its SRS':segv('nModel')==='pts'?' (SRS only)':''}. The last column is what really happened.`;
+  $('nSim').innerHTML=`<thead><tr><th class="l">Team</th><th>Seed</th>${cols.map(d=>`<th>${d===0?'Title':ROUNDN(d-1)}</th>`).join('')}<th class="l">Really</th></tr></thead><tbody>${rows.map(x=>`<tr data-id="${x.id}"${mine(x.id)}><td class="l">${tlink(x.id,y)}</td><td>${x.r.sd||''}</td>${cols.map(d=>{const v=x.c[d]/N;return `<td style="background:color-mix(in srgb,var(--acc) ${Math.round(v*60)}%,transparent)">${v>=.0005?pct(v):'—'}</td>`}).join('')}<td class="l">${real(x.id)===8?'🏆 ':''}${RES[real(x.id)]||''}</td></tr>`).join('')}</tbody>`;
+}
+function drawChamps(){
+  const k=$('chSort').value;const rows=tourYears().map(y=>{const c=NC[y].champ,r=SX[c+'|'+y]||{id:c,s:y,nm:tnm(c)};const fin=NC[y].games.find(g=>g[1]===NC[y].mx&&g[10]!=='x');return{y,c,r,fin}});
+  const val=x=>k==='e'?(x.r.et??x.r.e1??-1e9):k==='srs'?(x.r.srs??-1e9):k==='sd'?(x.r.sd||0):x.y;rows.sort((a,b)=>val(b)-val(a));
+  $('chTbl').innerHTML=`<thead><tr><th class="l">Year</th><th class="l">Champion</th><th>Seed</th><th>Record</th><th class="l">Final</th><th>Elo in</th><th>SRS</th></tr></thead><tbody>${rows.map(x=>`<tr data-y="${x.y}"${mine(x.c)}><td class="l">${x.y}</td><td class="l">${tlink(x.c,x.y)}</td><td>${x.r.sd||''}</td><td>${x.r.w!=null?rec(x.r):''}</td><td class="l">${x.fin?`${x.fin[4]}–${x.fin[7]} vs ${esc(tnm(x.fin[6]))}`:''}</td><td>${x.r.et!=null?Math.round(x.r.et):'—'}</td><td>${fmt1(x.r.srs)}</td></tr>`).join('')}</tbody>`;
+}
+function drawSeeds(){
+  const A={};for(let s=1;s<=16;s++)A[s]={n:0,w1:0,wins:0,s16:0,f4:0,t:0};
+  for(const [ys,b] of Object.entries(NC)){if(+ys<1985)continue;for(const g of b.games){if(g[1]===0&&g[10]!==''+'x'){for(const [s,won] of [[g[2],1],[g[5],0]]){if(!A[s])continue;A[s].n++;if(won)A[s].w1++}}}
+    for(const [k,r] of Object.entries(SX)){}}
+  for(const r of S){if(r.s<1985||!r.sd||!A[r.sd]||r.nr<2)continue;A[r.sd].wins+=r.nw||0;if(r.nr>=4)A[r.sd].s16++;if(r.nr>=6)A[r.sd].f4++;if(r.nr===8)A[r.sd].t++}
+  $('seedTbl').innerHTML=`<thead><tr><th class="l">Seed</th><th>Won first game</th><th>Avg wins</th><th>Sweet 16s</th><th>Final Fours</th><th>Titles</th></tr></thead><tbody>${Object.entries(A).map(([s,a])=>`<tr><td class="l">${s}</td><td>${a.n?pct(a.w1/a.n):'—'}</td><td>${a.n?(a.wins/a.n).toFixed(2):'—'}</td><td>${a.s16}</td><td>${a.f4}</td><td>${a.t}</td></tr>`).join('')}</tbody>`;
+}
+function drawNcaaRecords(){
+  const f=+$('nrFrom').value,t=+$('nrTo').value,k=segv('nrSort'),A={};
+  for(const r of S){if(!r.nr||r.s<f||r.s>t)continue;const a=A[r.id]=A[r.id]||{id:r.id,a:0,w:0,l:0,s16:0,e8:0,f4:0,t:0,best:99,last:0};a.a++;a.w+=r.nw||0;a.l+=r.nl||0;if(r.nr>=4)a.s16++;if(r.nr>=5)a.e8++;if(r.nr>=6)a.f4++;if(r.nr===8)a.t++;if(r.sd)a.best=Math.min(a.best,r.sd);a.last=Math.max(a.last,r.s)}
+  const rows=Object.values(A).sort((a,b)=>b[k]-a[k]||b.f4-a.f4||b.w-a.w).slice(0,80);
+  $('nrTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Program</th><th>Titles</th><th>Final Fours</th><th>Elite Eights</th><th>Sweet 16s</th><th>Trips</th><th>Record</th><th>Win %</th><th>Last trip</th></tr></thead><tbody>${rows.map((a,i)=>`<tr data-id="${a.id}"${mine(a.id)}><td>${i+1}</td><td class="l">${tlink(a.id)}</td><td>${a.t}</td><td>${a.f4}</td><td>${a.e8}</td><td>${a.s16}</td><td>${a.a}</td><td>${a.w}–${a.l}</td><td>${(a.w/Math.max(1,a.w+a.l)*100).toFixed(1)}%</td><td>${a.last}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- all-time (dream) bracket ---------------- */
+const BORDER=[1,16,8,9,5,12,4,13,6,11,3,14,7,10,2,15];
+let dTree=null,dField=null;
+function setupDream(){
+  rangeOptions($('dFrom'),$('dTo'),0,M.lastSeason-1);
+  for(const id of ['dFrom','dTo','dOne','dChamps'])$(id).onchange=dreamGo;
+  seg('dSize',dreamGo);seg('dBy',dreamGo);$('dGo').onclick=()=>drawDream(false);
+  rangePresets($('dPresets'),$('dFrom'),$('dTo'),dreamGo,[[0,9999,'All-time'],[M.firstGames,9999,'Elo era'],[1986,9999,'Shot-clock era'],[2001,9999,'Since 2000–01'],[1951,1985,'Before 1985']]);
+  $('dBr').onclick=e=>{const t=e.target.closest('[data-id]');if(t){const [id,y]=t.dataset.id.split('|');go(`season/${id}/${y}`)}};
+  $('dSim').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr){const [id,y]=tr.dataset.id.split('|');go(`season/${id}/${y}`)}};
+}
+function dreamGo(){go(`dream/${segv('dSize')}/${segv('dBy')}/${$('dFrom').value}-${$('dTo').value}/${$('dOne').checked?1:0}${$('dChamps').checked?1:0}`)}
+function routeDream(p){
+  if(p[0])setSeg('dSize',['16','32','64'].includes(p[0])?p[0]:'64');if(p[1])setSeg('dBy',p[1]==='srs'?'srs':'e1');
+  if(p[2]){const [f,t]=p[2].split('-');$('dFrom').value=Math.max(+f,M.firstSeason);$('dTo').value=Math.min(+t,M.lastSeason-1)}
+  if(p[3]){$('dOne').checked=p[3][0]==='1';$('dChamps').checked=p[3][1]==='1'}
+  const n=+segv('dSize'),by=segv('dBy'),f=+$('dFrom').value,t=+$('dTo').value;
+  let pool=S.filter(r=>r.s>=f&&r.s<=t&&r.s<M.lastSeason&&r[by]!=null&&(!$('dChamps').checked||r.nr===8)).sort((a,b)=>b[by]-a[by]);
+  if($('dOne').checked){const seen=new Set();pool=pool.filter(r=>!seen.has(r.id)&&seen.add(r.id))}
+  dField=pool.slice(0,n);
+  if(dField.length<n){$('dBr').innerHTML=`<p>Only ${dField.length} team-seasons fit; pick a wider range or a smaller field.</p>`;$('dSim').innerHTML='';$('dChamp').innerHTML='';return}
+  // S-curve into four regions, standard seed order within each
+  const per=n/4,regs=['east','west','south','midwest'],games=[];const slot={};
+  dField.forEach((r,i)=>{const seed=Math.floor(i/4)+1,line=i%4,reg=seed%2?line:3-line;slot[regs[reg]+'|'+seed]=r});
+  const order=BORDER.filter(s=>s<=per);
+  // games are created in round order so buildTree links them; winners are filled in by simTree
+  const key=r=>r.id+'|'+r.s;
+  const lines=[];for(const reg of regs){const teams=order.map(s=>({s,r:slot[reg+'|'+s]}));for(let i=0;i<teams.length;i+=2)games.push([reg,0,teams[i].s,key(teams[i].r),null,teams[i+1].s,key(teams[i+1].r),null,'','',''])}
+  // a placeholder tree: we build nodes directly so later rounds point at earlier ones
+  const nodes=[];let gi=0;const r0={};for(const reg of regs)r0[reg]=[];
+  for(const g of games){const n={i:gi++,reg:g[0],r:0,kids:[{leaf:1,id:g[3],seed:g[2]},{leaf:1,id:g[6],seed:g[5]}],sc:null,w:null};nodes.push(n);r0[g[0]].push(n)}
+  let finals=[];for(const reg of regs){let cur=r0[reg],rd=1;while(cur.length>1){const nx=[];for(let i=0;i<cur.length;i+=2){const n={i:gi++,reg,r:rd,kids:[cur[i],cur[i+1]],sc:null,w:null};nodes.push(n);nx.push(n)}cur=nx;rd++}finals.push(cur[0])}
+  const sf=[{i:gi++,reg:'national',r:9,kids:[finals[0],finals[1]],w:null},{i:gi++,reg:'national',r:9,kids:[finals[2],finals[3]],w:null}];nodes.push(...sf);
+  const fin={i:gi++,reg:'national',r:10,kids:sf,w:null};nodes.push(fin);
+  dTree={nodes,root:fin};drawDream(true);
+}
+function dreamProb(){const R=k=>{const [id,y]=k.split('|');return SX[id+'|'+y]};return (a,b)=>{const ra=R(a),rb=R(b);let pe=null,pp=null;if(ra.e1!=null&&rb.e1!=null)pe=1/(1+10**(-(ra.e1-rb.e1)/400));if(ra.srs!=null&&rb.srs!=null)pp=Phi((ra.srs-rb.srs)/M.sd);return pe!=null&&pp!=null?(pe+pp)/2:(pe??pp??.5)}}
+function dreamScore(a,b,w){const R=k=>{const [id,y]=k.split('|');return SX[id+'|'+y]||{}};const ra=R(a),rb=R(b),mu=((M.mu[ra.s]||70)+(M.mu[rb.s]||70))/2;let sa=Math.round(mu+(ra.off||0)-(rb.df||0)+randn()*8),sb=Math.round(mu+(rb.off||0)-(ra.df||0)+randn()*8);if((w===a)!==(sa>sb))[sa,sb]=[sb,sa];if(sa===sb)w===a?sa++:sb++;return[sa,sb]}
+function drawDream(withOdds){
+  const prob=dreamProb(),tree=simTree(dTree,prob,dreamScore);
+  const lab=k=>{const [id,y]=k.split('|');return `${sl(+y)} ${(SX[id+'|'+y]||{}).nm||tnm(id)}`};
+  renderBracket($('dBr'),tree,['East','West','South','Midwest'],{label:lab,short:k=>{const [id,y]=k.split('|');return `’${String(y).slice(2)} ${(TM[id]&&(TM[id].nm.length>13&&TM[id].ab||TM[id].nm))||id}`},logo:k=>logo(k.split('|')[0])});
+  const ch=tree.root.w,[cid,cy]=ch.split('|'),cr=SX[cid+'|'+cy];
+  $('dChamp').innerHTML=`${logo(cid,true)}<div>Champion: ${esc(lab(ch))}<small style="display:block;font:500 15px Barlow;color:#a9adb3">${rec(cr)} · ${resTxt(cr)||'no NCAA Tournament'}${cr.co?' · '+esc(cr.co[0][0]):''}</small></div>`;
+  $('dNote').textContent=`The ${dField.length} best team-seasons by ${segv('dBy')==='e1'?'season-end Elo':'SRS'}, seeded 1 to ${dField.length/4} in four regions. Each game's winner is drawn from both teams' ratings (Elo blended with SRS); scores come from the points ratings and each era's pace. Tap a team for its season.`;
+  if(!withOdds)return;
+  const {cnt,maxD,teams,N}=oddsTable(dTree,prob,10000);const cols=[];for(let d=maxD;d>=0;d--)cols.push(d);
+  const seedOfK={};for(const n of dTree.nodes)for(const k of n.kids)if(k.leaf)seedOfK[k.id]=k.seed;
+  const rows=teams.map(k=>({k,c:cnt[k]})).sort((a,b)=>b.c[0]-a.c[0]||b.c[1]-a.c[1]);
+  $('dSim').innerHTML=`<thead><tr><th class="l">Team-season</th><th>Seed</th>${cols.map(d=>`<th>${d===0?'Title':ROUNDN(d-1)}</th>`).join('')}<th class="l">Real finish</th></tr></thead><tbody>${rows.map(x=>{const [id,y]=x.k.split('|'),r=SX[id+'|'+y];return `<tr data-id="${x.k}"${mine(id)}><td class="l">${logo(id)}${esc(lab(x.k))}</td><td>${seedOfK[x.k]}</td>${cols.map(d=>{const v=x.c[d]/N;return `<td style="background:color-mix(in srgb,var(--acc) ${Math.round(v*60)}%,transparent)">${v>=.0005?pct(v):'—'}</td>`}).join('')}<td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)}</td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------------- coaches ---------------- */
+let COS=null;
+function coachIndex(){
+  if(COS)return COS;const A={};
+  for(const r of S){if(!r.co)continue;const lead=r.co.reduce((a,b)=>b[1]+b[2]>a[1]+a[2]?b:a);
+    for(const c of r.co){const a=A[c[0]]=A[c[0]]||{nm:c[0],w:0,l:0,n:0,t:0,f4:0,apps:0,elo:0,ne:0,teams:new Set(),rows:[]};a.w+=c[1];a.l+=c[2];a.n++;a.teams.add(r.id);a.rows.push([r,c]);
+      if(c===lead){if(r.nr)a.apps++;if(r.nr>=6)a.f4++;if(r.nr===8)a.t++;if(r.e1!=null){a.elo+=r.e1;a.ne++}}}}
+  COS=Object.values(A);for(const a of COS){a.pct=a.w/Math.max(1,a.w+a.l);a.avg=a.ne?a.elo/a.ne:null;a.first=Math.min(...a.rows.map(x=>x[0].s));a.last=Math.max(...a.rows.map(x=>x[0].s))}
+  return COS;
+}
+function setupCo(){teamOptions($('cTeam'));$('cQ').oninput=drawCo;$('cTeam').onchange=$('cMin').onchange=drawCo;seg('cSort',drawCo);
+  $('cTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)go('coaches/'+encodeURIComponent(tr.dataset.c))};
+  $('cSeas').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)}}
+function routeCo(p){
+  coachIndex();const nm=p[0];const a=nm&&COS.find(x=>x.nm===nm);
+  $('cBoard').hidden=$('cDet').hidden=!a;
+  if(a){const main=[...a.teams].map(id=>[id,a.rows.filter(x=>x[0].id===id).length]).sort((x,y)=>y[1]-x[1])[0][0];
+    document.documentElement.style.setProperty('--a',TM[main].c1||'#9e1b32');
+    $('cHead').innerHTML=`${logo(main,true)}<div>${esc(a.nm)}<small>${sl(a.first)} to ${sl(a.last)} · ${[...a.teams].map(tnm).map(esc).join(', ')}</small></div>`;
+    $('cFacts').innerHTML=[[`${a.w}–${a.l}`,'Record'],[(a.pct*100).toFixed(1)+'%','Win %'],[a.t?'🏆 '.repeat(Math.min(a.t,5))+(a.t>5?a.t:''):'0','National titles'],[a.f4,'Final Fours'],[a.apps,'NCAA trips'],[a.avg?Math.round(a.avg):'—','Avg season-end Elo']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+    $('cSeas').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Team</th><th>Record</th><th>AP final</th><th class="l">NCAA</th><th>Elo</th></tr></thead><tbody>${a.rows.sort((x,y)=>y[0].s-x[0].s).map(([r,c])=>`<tr data-k="${r.id}/${r.s}"><td class="l">${sl(r.s)}</td><td class="l">${tlink(r.id,r.s)}</td><td>${c[1]}–${c[2]}</td><td>${r.ap||''}</td><td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)}</td><td>${r.e1!=null?Math.round(r.e1):''}</td></tr>`).join('')}</tbody>`;
+    if(nm)scrollTo({top:0,behavior:'smooth'});}
+  drawCo();
+}
+function drawCo(){
+  coachIndex();const q=$('cQ').value.trim().toLowerCase(),tm=$('cTeam').value,mn=+$('cMin').value,k=segv('cSort');
+  const rows=COS.filter(a=>a.n>=mn&&(!q||a.nm.toLowerCase().includes(q))&&(!tm||a.teams.has(tm))).sort((a,b)=>(k==='elo'?(b.avg||0)-(a.avg||0):b[k]-a[k])||b.w-a.w).slice(0,150);
+  $('cNote').textContent=`${rows.length===150?'Top 150 of ':''}${COS.filter(a=>a.n>=mn).length} coaches with ${mn}+ seasons in Sports-Reference's coach records (${sl(M.firstSeason)} on). NCAA results count for the coach who led the team most that season. Tap a row for season by season.`;
+  $('cTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Coach</th><th class="l">Teams</th><th>Seasons</th><th>Record</th><th>Win %</th><th>NCAA</th><th>Final Fours</th><th>Titles</th><th>Avg Elo</th></tr></thead><tbody>${rows.map((a,i)=>`<tr data-c="${esc(a.nm)}"><td>${i+1}</td><td class="l">${esc(a.nm)}</td><td class="l">${[...a.teams].slice(0,4).map(id=>logo(id)).join('')}${a.teams.size>4?'+'+(a.teams.size-4):''}</td><td>${a.n}</td><td>${a.w}–${a.l}</td><td>${(a.pct*100).toFixed(1)}%</td><td>${a.apps}</td><td>${a.f4}</td><td>${a.t}</td><td>${a.avg?Math.round(a.avg):'—'}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- rivalries ---------------- */
+const RPRE=[['duke','north-carolina'],['kentucky','louisville'],['indiana','purdue'],['kansas','missouri'],['kansas','kansas-state'],['michigan','michigan-state'],['syracuse','georgetown'],['ucla','arizona'],['villanova','georgetown'],['cincinnati','xavier'],['gonzaga','saint-marys-ca'],['kentucky','tennessee']];
+function setupRv(){
+  teamOptions($('rA'));teamOptions($('rB'));
+  $('rA').onchange=$('rB').onchange=()=>go(`rivals/${$('rA').value}/${$('rB').value}`);
+  $('rSwap').onclick=()=>go(`rivals/${$('rB').value}/${$('rA').value}`);
+  const ok=RPRE.filter(p=>TM[p[0]]&&TM[p[1]]);$('rPresets').innerHTML=ok.map(p=>`<button data-r="${p[0]}/${p[1]}">${esc(tnm(p[0]))}–${esc(tnm(p[1]))}</button>`).join('');
+  $('rPresets').onclick=e=>{const b=e.target.closest('button');if(b)go('rivals/'+b.dataset.r)};
+  $('rOpp').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go(`rivals/${$('rA').value}/${tr.dataset.id}`)};
+  $('rPost').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr&&tr.dataset.n)go('ncaa/'+tr.dataset.y)};
+}
+function routeRv(p){
+  const A=TM[p[0]]?p[0]:(MY||'duke'),B=TM[p[1]]&&p[1]!==A?p[1]:(A==='north-carolina'?'duke':'north-carolina');
+  $('rA').value=A;$('rB').value=B;$('rLoad').textContent='Loading every game…';
+  loadAll().then(all=>{$('rLoad').textContent='';drawRv(all,A,B)});
+}
+function drawRv(all,A,B){
+  const ia=T.findIndex(t=>t.id===A),ib=T.findIndex(t=>t.id===B);
+  const gs=all.filter(g=>(g[1]===ia&&g[2]===ib)||(g[1]===ib&&g[2]===ia)).map(g=>{const ah=g[1]===ia;return{g,d:g[0],y:seasonOfD(g[0]),as:ah?g[3]:g[4],bs:ah?g[4]:g[3],ah,n:g[5],k:g[6]}}).sort((a,b)=>a.d-b.d);
+  const tA=TM[A],tB=TM[B];document.documentElement.style.setProperty('--a',tA.c1||'#9e1b32');
+  const aw=gs.filter(x=>x.as>x.bs).length,bw=gs.length-aw;
+  let st=0,sw=null,lg={n:0,w:null};for(const x of gs){const w=x.as>x.bs?A:B;if(w===sw)st++;else{sw=w;st=1}if(st>lg.n)lg={n:st,w}}
+  $('rHead').innerHTML=`${logo(A,true)}<div>${esc(tA.nm)} vs ${esc(tB.nm)}<small>${gs.length?`${gs.length} games, ${sl(gs[0].y)} to ${sl(gs[gs.length-1].y)}`:'No games between them in this site’s data'}</small></div>${logo(B,true)}`;
+  const home=gs.filter(x=>!x.n),neu=gs.filter(x=>x.n);
+  $('rFacts').innerHTML=[[`${aw}–${bw}`,`${tA.nm} record`],[gs.length?(aw/gs.length*100).toFixed(0)+'%':'—','Win share'],[`${home.filter(x=>x.ah&&x.as>x.bs).length}–${home.filter(x=>x.ah&&x.as<x.bs).length}`,`${tA.nm} at home`],[`${neu.filter(x=>x.as>x.bs).length}–${neu.filter(x=>x.as<x.bs).length}`,'Neutral courts'],[sw?`${tnm(sw)} ${st}`:'—','Current streak'],[lg.w?`${tnm(lg.w)} ${lg.n}`:'—','Longest streak']].map(([b,l])=>`<div><b>${esc(b)}</b><span>${esc(l)}</span></div>`).join('');
+  const dec={};for(const x of gs){const d=Math.floor((x.y-1)/10)*10;const o=dec[d]=dec[d]||[0,0,0,0];x.as>x.bs?o[0]++:o[1]++;o[2]+=x.as;o[3]+=x.bs}
+  $('rDec').innerHTML=`<thead><tr><th class="l">Decade</th><th>${esc(tA.nm)}</th><th>${esc(tB.nm)}</th><th>Avg score</th></tr></thead><tbody>${Object.entries(dec).map(([d,o])=>`<tr><td class="l">${d}s</td><td>${o[0]}</td><td>${o[1]}</td><td>${(o[2]/(o[0]+o[1])).toFixed(0)}–${(o[3]/(o[0]+o[1])).toFixed(0)}</td></tr>`).join('')}</tbody>`;
+  const post=gs.filter(x=>x.k==='n'||x.k==='c'||x.k==='i'||x.k==='p');
+  $('rPost').innerHTML=post.length?`<thead><tr><th class="l">Date</th><th class="l">Event</th><th>Score</th><th class="l">Winner</th></tr></thead><tbody>${post.reverse().map(x=>`<tr data-y="${x.y}" data-n="${x.k==='n'?1:''}"><td class="l">${fmtDY(x.d)}</td><td class="l">${KIND[x.k]}</td><td>${x.as}–${x.bs}</td><td class="l">${tlink(x.as>x.bs?A:B)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l">No postseason meetings in the data.</td></tr></tbody>';
+  const big=[...gs].sort((a,b)=>Math.abs(b.as-b.bs)-Math.abs(a.as-a.bs));const ba=big.filter(x=>x.as>x.bs).slice(0,5),bb=big.filter(x=>x.bs>x.as).slice(0,5);
+  const brow=x=>`<tr><td class="l">${fmtDY(x.d)}</td><td class="l">${tlink(x.as>x.bs?A:B)}</td><td>${Math.max(x.as,x.bs)}–${Math.min(x.as,x.bs)}</td><td>+${Math.abs(x.as-x.bs)}</td></tr>`;
+  $('rBig').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Winner</th><th>Score</th><th>Margin</th></tr></thead><tbody>${ba.map(brow).join('')}${bb.map(brow).join('')}</tbody>`;
+  $('rStreak').textContent=gs.length?`Closest: ${gs.filter(x=>Math.abs(x.as-x.bs)<=1).length} one-point games, ${gs.filter(x=>x.g[3]+x.g[4]>0&&x.k==='n').length} NCAA Tournament meetings.`:'';
+  $('rLast').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Site</th><th>Score</th><th class="l">Winner</th></tr></thead><tbody>${gs.slice(-10).reverse().map(x=>`<tr><td class="l">${fmtDY(x.d)}</td><td class="l">${x.n?'Neutral':x.ah?'at '+esc(tA.nm):'at '+esc(tB.nm)}${kindBadge(x.k)}</td><td>${x.as}–${x.bs}</td><td class="l">${tlink(x.as>x.bs?A:B)}</td></tr>`).join('')}</tbody>`;
+  const O={};for(const g of all){let me,op,ms,os;if(g[1]===ia){op=g[2];ms=g[3];os=g[4]}else if(g[2]===ia){op=g[1];ms=g[4];os=g[3]}else continue;if(op<0)continue;const o=O[op]=O[op]||[0,0];ms>os?o[0]++:o[1]++}
+  const opp=Object.entries(O).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,20);
+  $('rOpp').innerHTML=`<thead><tr><th class="l">Opponent</th><th>Games</th><th>${esc(tA.nm)} record</th><th>Win %</th></tr></thead><tbody>${opp.map(([i,o])=>`<tr data-id="${T[i].id}"><td class="l">${tlink(T[i].id)}</td><td>${o[0]+o[1]}</td><td>${o[0]}–${o[1]}</td><td>${(o[0]/(o[0]+o[1])*100).toFixed(0)}%</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- rankings ---------------- */
+const RKCAT=[['w','Wins'],['pct','Win %'],['t','Titles'],['f4','Final Fours'],['s16','Sweet 16s'],['apps','NCAA trips'],['nw','NCAA wins'],['one','Weeks AP #1'],['apw','Weeks ranked'],['peak','Peak Elo'],['avg','Avg Elo']];
+let rkSort='avgRank';
+function setupRk(){rangeOptions($('kFrom'),$('kTo'),M.firstSeason,M.lastSeason);$('kFrom').onchange=$('kTo').onchange=$('kPow').onchange=()=>go(`rankings/${$('kFrom').value}-${$('kTo').value}`);
+  rangePresets($('kPresets'),$('kFrom'),$('kTo'),()=>go(`rankings/${$('kFrom').value}-${$('kTo').value}`),[[0,9999,'All-time'],[1986,9999,'Shot-clock era'],[2001,9999,'Since 2000–01'],[M.lastSeason-10,9999,'Last 10 seasons'],[1951,1985,'1950–51 to 1984–85']]);
+  $('kTbl').onclick=e=>{const th=e.target.closest('th[data-k]');if(th){rkSort=th.dataset.k;drawRk();return}const tr=e.target.closest('tr[data-id]');if(tr)go('team/'+tr.dataset.id)}}
+function routeRk(p){if(p[0]){const [f,t]=p[0].split('-');$('kFrom').value=Math.max(+f,M.firstSeason);$('kTo').value=Math.min(+t,M.lastSeason)}drawRk()}
+function drawRk(){
+  const f=+$('kFrom').value,t=+$('kTo').value,pow=$('kPow').checked;
+  const rows=T.filter(x=>x.active&&(!pow||POW.includes(x.cf))).map(x=>{const s=teamSummary(x.id,f,t);return{id:x.id,...s,pct:s.w/Math.max(1,s.w+s.l),nw:s.nw}}).filter(r=>r.n>0);
+  for(const [k] of RKCAT){const sorted=[...rows].sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));let prev=null,rank=0;sorted.forEach((r,i)=>{const v=r[k]??-1e9;if(v!==prev){rank=i+1;prev=v}r['rk_'+k]=rank})}
+  for(const r of rows)r.avgRank=RKCAT.reduce((a,[k])=>a+r['rk_'+k],0)/RKCAT.length;
+  rows.sort(rkSort==='avgRank'?(a,b)=>a.avgRank-b.avgRank:(a,b)=>(b[rkSort]??-1e9)-(a[rkSort]??-1e9));
+  const fv=(k,v)=>v==null?'—':k==='pct'?(v*100).toFixed(1)+'%':k==='peak'||k==='avg'?Math.round(v):v;
+  $('kNote').textContent=`${rows.length} programs in Division I today${pow?' in the power conferences':''}, ${sl(f)} to ${sl(t)}. The small number under each figure is the program's rank in that category; the table is ordered by the average of those ranks unless you tap a column. Elo categories count only seasons with game data (${sl(M.firstGames)} on). The idea of an average rank across categories is Winsipedia's; every number here is computed from this site's own data.`;
+  $('kTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Program</th><th data-k="avgRank">Avg rank</th>${RKCAT.map(([k,l])=>`<th data-k="${k}">${l}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,150).map((r,i)=>`<tr data-id="${r.id}"${mine(r.id)}><td>${i+1}</td><td class="l">${tlink(r.id)}</td><td><b>${r.avgRank.toFixed(1)}</b></td>${RKCAT.map(([k])=>`<td>${fv(k,r[k])}<div class="note" style="margin:0;font-size:11px">${r['rk_'+k]}</div></td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- conferences ---------------- */
+let fConf=null;const FCOL=['#257de0','#f47230','#00b894','#d28e05','#e24d8b','#6a4ce2'];
+function setupConf(){
+  const ys=Object.keys(BYY).map(Number).sort((a,b)=>b-a);$('fYear').innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');
+  $('fYear').onchange=()=>go('conf/'+$('fYear').value);const step=d=>{const i=ys.indexOf(+$('fYear').value)-d;if(i>=0&&i<ys.length)go('conf/'+ys[i])};$('fPrev').onclick=()=>step(-1);$('fNext').onclick=()=>step(1);
+  $('fTbl').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr){fConf=tr.dataset.c;drawConf()}};
+  $('fTeams').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+}
+function routeConf(p){const ys=Object.keys(BYY).map(Number);const y=ys.includes(+p[0])?+p[0]:M.lastSeason;$('fYear').value=y;fConf=null;drawConf();drawConfChart()}
+function drawConf(){
+  const y=+$('fYear').value,rows=BYY[y]||[],C={};
+  for(const r of rows){const c=C[r.cf||'Independent']=C[r.cf||'Independent']||{cf:r.cf||'Independent',n:0,srs:0,ns:0,elo:0,ne:0,bids:0,nw:0,nl:0,f4:0,t:0,best:null,top25:0};
+    c.n++;if(r.srs!=null){c.srs+=r.srs;c.ns++}if(r.e1!=null){c.elo+=r.e1;c.ne++}if(r.nr){c.bids++;c.nw+=r.nw||0;c.nl+=r.nl||0}if(r.nr>=6)c.f4++;if(r.nr===8)c.t++;if(r.ap)c.top25++;if(!c.best||(r.srs??-99)>(c.best.srs??-99))c.best=r}
+  const cs=Object.values(C).map(c=>({...c,as:c.ns?c.srs/c.ns:null,ae:c.ne?c.elo/c.ne:null})).sort((a,b)=>(b.as??-99)-(a.as??-99));
+  $('fH').textContent=`${sl(y)} conferences`;
+  $('fTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Conference</th><th>Teams</th><th>Avg SRS</th><th>Avg Elo</th><th>Final AP ranked</th><th>NCAA bids</th><th>NCAA record</th><th>Final Fours</th><th class="l">Best team</th></tr></thead><tbody>${cs.map((c,i)=>`<tr data-c="${esc(c.cf)}"${c.cf===fConf?' class="sel"':''}><td>${i+1}</td><td class="l">${esc(c.cf)}${c.t?' 🏆':''}</td><td>${c.n}</td><td>${fmt1(c.as)}</td><td>${c.ae?Math.round(c.ae):'—'}</td><td>${c.top25}</td><td>${c.bids}</td><td>${c.bids?c.nw+'–'+c.nl:'—'}</td><td>${c.f4}</td><td class="l">${c.best?tlink(c.best.id,y):''}</td></tr>`).join('')}</tbody>`;
+  $('fTeamsC').hidden=!fConf;
+  if(fConf){const ts=rows.filter(r=>(r.cf||'Independent')===fConf).sort((a,b)=>(b.srs??-99)-(a.srs??-99));$('fTH').textContent=`${sl(y)} ${fConf}`;
+    $('fTeams').innerHTML=`<thead><tr><th class="l">Team</th><th>Record</th><th>AP</th><th class="l">NCAA</th><th>SRS</th><th>Elo</th></tr></thead><tbody>${ts.map(r=>`<tr data-k="${r.id}/${y}"${mine(r.id)}><td class="l">${tlink(r.id,y)}</td><td>${rec(r)}</td><td>${r.ap||''}</td><td class="l">${r.nr===8?'🏆 ':''}${resTxt(r)}</td><td>${fmt1(r.srs)}</td><td>${r.e1!=null?Math.round(r.e1):''}</td></tr>`).join('')}</tbody>`;}
+}
+function drawConfChart(){
+  const svg=$('fsvg'),W=svg.clientWidth||900,H=svg.clientHeight||300,pad={l:40,r:10,t:10,b:26};
+  const ys=Object.keys(BYY).map(Number).sort((a,b)=>a-b),f=Math.max(ys[0],1960),t=ys[ys.length-1];
+  const ser=POW.map(c=>ys.filter(y=>y>=f).map(y=>{const v=BYY[y].filter(r=>r.cf===c&&r.srs!=null);return v.length>=4?{y,v:v.reduce((a,r)=>a+r.srs,0)/v.length}:null}).filter(Boolean));
+  const vals=ser.flat().map(p=>p.v);if(!vals.length){svg.innerHTML='';return}const lo=Math.min(0,...vals)-1,hi=Math.max(...vals)+1;
+  const X=y=>pad.l+(y-f)/(t-f)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/(hi-lo)*(H-pad.t-pad.b);
+  let ax='';for(let v=Math.ceil(lo/2)*2;v<=hi;v+=2)ax+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v>0?'+'+v:v}</text>`;
+  for(let y=Math.ceil(f/5)*5;y<=t;y+=5)ax+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
+  const paths=ser.map((s,i)=>{let d='',prev=null;for(const p of s){d+=(prev&&p.y===prev+1?'L':'M')+X(p.y).toFixed(1)+','+Y(p.v).toFixed(1);prev=p.y}return `<path d="${d}" fill="none" stroke="${FCOL[i]}" stroke-width="2"/>`}).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}</g>${paths}`;
+  svg.onmousemove=e=>{const bb=svg.getBoundingClientRect(),y=Math.round(f+((e.clientX-bb.left)*W/bb.width-pad.l)/(W-pad.l-pad.r)*(t-f));const tip=$('ftip');if(y<f||y>t){tip.hidden=true;return}
+    tip.hidden=false;tip.innerHTML=`<b>${sl(y)}</b><br>`+POW.map((c,i)=>{const p=ser[i].find(q=>q.y===y);return p?`<span style="color:${FCOL[i]}">■</span> ${c} ${fmt1(p.v)}`:''}).filter(Boolean).join('<br>');tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-180)+'px';tip.style.top='10px'};
+  svg.onmouseleave=()=>$('ftip').hidden=true;
+  $('fLeg').innerHTML=POW.map((c,i)=>`<span class="chip" style="padding-right:12px"><i style="background:${FCOL[i]}"></i>${c}</span>`).join('');
+}
+
+/* ---------------- upsets ---------------- */
+function setupUp(){teamOptions($('uTeam'));rangeOptions($('uFrom'),$('uTo'),M.firstGames,M.lastSeason,M.firstGames);
+  for(const id of ['uTeam','uFrom','uTo'])$(id).onchange=drawUp;seg('uKind',drawUp);
+  $('uTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/'+tr.dataset.k)};
+  $('uSeed').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr)go('ncaa/'+tr.dataset.y)};
+  const rows=[];for(const [ys,b] of Object.entries(NC)){if(+ys<1979)continue;for(const g of b.games)if(g[10]!=='x'&&g[2]-g[5]>=8)rows.push({y:+ys,g})}
+  rows.sort((a,b)=>(b.g[2]-b.g[5])-(a.g[2]-a.g[5])||b.y-a.y);
+  const rname=(b,g)=>{const nr=b.nr;const r=g[1];if(r<0)return'First Four';const d=b.mx-r;return ['Final','Final Four','Elite Eight','Sweet 16','Round of 32','Round of 64'][d]||'Round '+(r+1)};
+  $('uSeed').innerHTML=`<thead><tr><th class="l">Year</th><th class="l">Round</th><th class="l">Winner</th><th class="l">Loser</th><th>Score</th></tr></thead><tbody>${rows.map(({y,g})=>`<tr data-y="${y}"${mine(g[3])}><td class="l">${y}</td><td class="l">${rname(NC[y],g)}</td><td class="l"><span class="rk">${g[2]}</span>${tlink(g[3],y)}</td><td class="l"><span class="rk">${g[5]}</span>${tlink(g[6],y)}</td><td>${g[4]}–${g[7]}</td></tr>`).join('')}</tbody>`;
+}
+function routeUp(){$('uLoad').textContent='Loading every game…';loadAll().then(()=>{$('uLoad').textContent='';drawUp()})}
+function drawUp(){
+  if(!GALL)return;GALL.then(all=>{
+    const tm=$('uTeam').value,ti=tm?T.findIndex(t=>t.id===tm):-99,f=+$('uFrom').value,t=+$('uTo').value,k=segv('uKind');const out=[];
+    for(const g of all){if(g.length<12)continue;const y=seasonOfD(g[0]);if(y<f||y>t)continue;if(k==='n'&&g[6]!=='n')continue;if(tm&&g[1]!==ti&&g[2]!==ti)continue;
+      const hw=g[3]>g[4];if(k==='r1'&&!(hw?g[8]===1:g[7]===1))continue;const dif=g[9]-g[10]+(g[5]?0:M.HFA),ph=1/(1+10**(-dif/400)),pw=hw?ph:1-ph;out.push({g,y,pw,hw})}
+    out.sort((a,b)=>a.pw-b.pw);const top=out.slice(0,100);
+    $('uNote').textContent=`${out.length.toLocaleString()} games${k==='n'?' in the NCAA Tournament':k==='r1'?' won against the AP #1':''}; the 100 the winner was least likely to win, by both teams' pregame Elo and home court.`;
+    $('uTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Winner</th><th class="l">Loser</th><th>Score</th><th>Winner's chance</th></tr></thead><tbody>${top.map(({g,y,pw,hw})=>{const w=gTeam(hw?g[1]:g[2]),l=gTeam(hw?g[2]:g[1]),wr=hw?g[7]:g[8],lr=hw?g[8]:g[7];return `<tr data-k="${w}/${y}"${mine(w)}><td class="l">${fmtDY(g[0])}${kindBadge(g[6])}</td><td class="l">${wr?`<span class="rk">${wr}</span>`:''}${tlink(w,y)}</td><td class="l">${lr?`<span class="rk">${lr}</span>`:''}${tlink(l,y)}</td><td>${Math.max(g[3],g[4])}–${Math.min(g[3],g[4])}</td><td>${(pw*100).toFixed(1)}%</td></tr>`}).join('')}</tbody>`;
+  })
+}
+</script>
+</body>
+</html>
