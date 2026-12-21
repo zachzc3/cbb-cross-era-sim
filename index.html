@@ -153,7 +153,7 @@ const DATA_V='20261213e';</script>
 <div class="mybar"><label for="myTeam">My team</label><select id="myTeam"><option value="">None</option></select></div>
 <h1 id="h1">Any team, any season, one court</h1>
 <p class="lede" id="lede"></p>
-<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#ap">AP Poll</a><a href="#ncaa">NCAA Tournament</a><a href="#dream">All-time bracket</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#conf">Conferences</a><a href="#upsets">Upsets</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#ap">AP Poll</a><a href="#ncaa">NCAA Tournament</a><a href="#dream">All-time bracket</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#conf">Conferences</a><a href="#upsets">Upsets</a><a href="#tv">TV ratings</a></nav>
 </div></header>
 
 <!-- ============ HEAD TO HEAD ============ -->
@@ -348,6 +348,11 @@ const DATA_V='20261213e';</script>
 <div class="card" style="margin-top:20px"><h2>Biggest seed upsets in the NCAA Tournament</h2><p class="note" style="margin:0 0 8px">Every win by a team seeded 8 or more lines worse, since seeding began in 1979. Tap a row for that bracket.</p><div class="scroll" style="max-height:520px;overflow-y:auto"><table class="click" id="uSeed"></table></div></div>
 </div></main>
 
+<!-- ============ TV RATINGS ============ -->
+<main class="band" style="padding-top:0" id="vTv" hidden><div class="wrap">
+<div class="card" style="margin-top:16px"><h2>NCAA Championship Game U.S. TV ratings</h2><p class="note" style="margin:0 0 8px">Selected championship games from 1979 (the all-time record) through 2026. Nielsen figures as reported by <a href="https://www.sportsmediawatch.com/category/ratings/" target="_blank" rel="noopener">Sports Media Watch</a>. Missing years are omitted rather than estimated.</p><div class="scroll"><table id="tvTbl"></table></div></div>
+</div></main>
+
 <footer class="band"><div class="wrap">
 <p>Game results: 2002–03 on from ESPN's public scoreboard; earlier seasons from <a href="https://www.sports-reference.com/cbb/">Sports-Reference</a>'s daily scoreboards. Season ratings (SRS), AP polls, head coaches and NCAA Tournament brackets from Sports-Reference. Rivalry games before 1949–50 from <a href="https://mcubed.net/ncaab/series/notes.shtml">mcubed.net</a>'s series records, compiled from schools' media guides. Team logos and colors from ESPN. Elo ratings and simulations are computed for this page. Not affiliated with the NCAA, ESPN or Sports-Reference. Companion to the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>, the <a href="https://zachzc3.github.io/nba-cross-era-sim/">NBA</a> and <a href="https://zachzc3.github.io/nfl-cross-era-sim/">NFL</a> simulators.</p>
 </div></footer>
@@ -414,15 +419,15 @@ function rangePresets(el,a,b,fn,list){el.innerHTML=list.map(([f,t,l])=>`<button 
 const tourYears=()=>Object.keys(NC).map(Number).sort((a,b)=>a-b);
 
 /* ---------------- routing ---------------- */
-const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',ap:'vAp',ncaa:'vNcaa',dream:'vDream',coaches:'vCo',rivals:'vRv',rankings:'vRk',conf:'vConf',upsets:'vUp'};
-const H1={sim:'Any team, any season, one court',elo:'Elo by team, game by game',team:'Team history',season:'One season, game by game',ap:'The AP Poll, every week since 1949',ncaa:'The NCAA Tournament, every bracket since 1939',dream:'The all-time bracket',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time program rankings',conf:'Conferences',upsets:'Biggest upsets'};
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',ap:'vAp',ncaa:'vNcaa',dream:'vDream',coaches:'vCo',rivals:'vRv',rankings:'vRk',conf:'vConf',upsets:'vUp',tv:'vTv'};
+const H1={sim:'Any team, any season, one court',elo:'Elo by team, game by game',team:'Team history',season:'One season, game by game',ap:'The AP Poll, every week since 1949',ncaa:'The NCAA Tournament, every bracket since 1939',dream:'The all-time bracket',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time program rankings',conf:'Conferences',upsets:'Biggest upsets',tv:'NCAA Championship TV ratings'};
 let LEDE={};
 function route(){
   const parts=location.hash.slice(1).split('/').map(decodeURIComponent);let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
   for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('h1').textContent=H1[v];$('lede').innerHTML=LEDE[v]||'';
-  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,ap:routeAp,ncaa:routeNcaa,dream:routeDream,coaches:routeCo,rivals:routeRv,rankings:routeRk,conf:routeConf,upsets:routeUp})[v](parts.slice(1));
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,ap:routeAp,ncaa:routeNcaa,dream:routeDream,coaches:routeCo,rivals:routeRv,rankings:routeRk,conf:routeConf,upsets:routeUp,tv:routeTv})[v](parts.slice(1));
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function init(){
@@ -1101,6 +1106,15 @@ function drawUp(){
     $('uNote').textContent=`${out.length.toLocaleString()} games${k==='n'?' in the NCAA Tournament':k==='r1'?' won against the AP #1':''}; the 100 the winner was least likely to win, by both teams' pregame Elo and home court.`;
     $('uTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Winner</th><th class="l">Loser</th><th>Score</th><th>Winner's chance</th></tr></thead><tbody>${top.map(({g,y,pw,hw})=>{const w=gTeam(hw?g[1]:g[2]),l=gTeam(hw?g[2]:g[1]),wr=hw?g[7]:g[8],lr=hw?g[8]:g[7];return `<tr data-k="${w}/${y}"${mine(w)}><td class="l">${fmtDY(g[0])}${kindBadge(g[6])}</td><td class="l">${wr?`<span class="rk">${wr}</span>`:''}${tlink(w,y)}</td><td class="l">${lr?`<span class="rk">${lr}</span>`:''}${tlink(l,y)}</td><td>${Math.max(g[3],g[4])}–${Math.min(g[3],g[4])}</td><td>${(pw*100).toFixed(1)}%</td></tr>`}).join('')}</tbody>`;
   })
+}
+let TVD=null;
+function routeTv(){
+  if(TVD){renderTv();return}
+  fetch('tv.json?v='+DATA_V).then(r=>r.json()).then(d=>{TVD=d;renderTv()}).catch(()=>{$('tvTbl').innerHTML='<tr><td>Could not load TV ratings.</td></tr>'});
+}
+function renderTv(){
+  const rows=[...TVD].sort((a,b)=>b.y-a.y);
+  $('tvTbl').innerHTML=`<thead><tr><th class="l">Year</th><th class="l">Matchup</th><th class="l">Network</th><th>Rating</th><th>Viewers</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l">${r.y}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.net)}</td><td>${r.r!=null?r.r.toFixed(1):'—'}</td><td>${r.v!=null?r.v.toFixed(1)+'M':'—'}</td></tr>`).join('')}</tbody>`;
 }
 </script>
 </body>
