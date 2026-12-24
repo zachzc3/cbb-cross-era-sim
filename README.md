@@ -54,6 +54,8 @@ python -I scripts/fetch_logos.py raw/logo_ids.json logos ../cfb-cross-era-sim/lo
 python -I scripts/fetch_logos.py raw/logo_extra.json logos
 ```
 
+**Weekly refresh:** `python -I scripts/refresh.py` updates the current season from a fresh clone, without the `raw/` files; the steps are in [REFRESH.md](REFRESH.md).
+
 Bump `DATA_V` in `index.html` after any data change. `raw/` is not committed.
 
 Output: `teams.json`, `seasons.json` (one row per team-season), `polls.json`, `ncaa.json`, `meta.json` and `games/<decade>.json` (loaded on demand: `[yyyymmdd, home, away, home pts, away pts, neutral, kind, home AP rank, away AP rank, home Elo, away Elo, home Elo change]`, teams as indexes into `teams.json`, negative indexes into `meta.others` for non-Division I opponents).
