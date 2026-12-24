@@ -11,6 +11,7 @@ and neither do the Elo settings, which build.py picks from every season at once.
 - Results: ESPN's scoreboard, every day of the season so far (fetch_espn.py), checked against Sports-Reference's records.
 - Ratings, AP poll, coaches: this season's three Sports-Reference pages (parse_sr.py). They can run a day or two behind,
   so later wins and losses are added from the results. If a page can't be read, the published figures are kept.
+- Conferences' records against everyone else (conf_nonconf.json): this season's are counted from the results.
 - NCAA bracket: Sports-Reference's page, added when all 67 games have been played. Until then tournament games are only
   marked as NCAA games.
 
@@ -175,6 +176,22 @@ def elo(games, start, meta):
         path[g[2]].append(cur[g[2]])
         g += [round(eh), round(ea), round(ch, 1)]
     return path, into
+
+
+def outside(games, conf, names):
+    """Each conference's record outside its regular-season conference games: {conference: [wins, losses, name]}. Conference
+    tournament games count, as in the older seasons (overall minus conference record on Sports-Reference)."""
+    rec = {c: [0, 0] for c in names}
+    for g in games:
+        h, a = conf.get(g[1]), conf.get(g[2])
+        if h == a and g[6] != 'c':
+            continue
+        won = g[3] > g[4]
+        if h in rec:
+            rec[h][not won] += 1
+        if a in rec:
+            rec[a][won] += 1
+    return {c: [*r, c] for c, r in rec.items() if sum(r)}
 
 
 def next_version(html):
@@ -346,6 +363,10 @@ def main():
     meta['mu'][str(cur)] = round(sum(pf) / len(pf), 2)
     data = {gfile: past + out, 'seasons.json': [r for r in seasons if r['s'] != cur] + rows, 'polls.json': polls, 'ncaa.json': ncaa,
             'meta.json': meta}
+    away = load('conf_nonconf.json')
+    now = outside(games, {r['id']: r['cf'] for r in rows}, list(away))
+    data['conf_nonconf.json'] = {c: {**{y: v for y, v in seasons_.items() if y != str(cur)}, **({str(cur): now[c]} if c in now else {})}
+                                 for c, seasons_ in away.items()}
     where = [n for n, r in enumerate(seasons) if r['s'] == cur]
     if where != list(range(len(seasons) - len(old_rows), len(seasons))):
         fail('seasons.json does not end with the current season')

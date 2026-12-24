@@ -2,7 +2,7 @@
 
 `scripts/refresh.py` does the work for the current season: results, Elo, ratings, the AP poll, coaches and, once it has been played, the NCAA bracket. It runs from a fresh clone, needs only Python 3, and takes about a minute.
 
-Only these files may change: `games/2020.json` (seasons 2020–21 to 2029–30), `seasons.json`, `polls.json`, `ncaa.json`, `meta.json` and the `DATA_V` line in `index.html`.
+Only these files may change: `games/2020.json` (seasons 2020–21 to 2029–30), `seasons.json`, `polls.json`, `ncaa.json`, `meta.json`, `conf_nonconf.json` and the `DATA_V` line in `index.html`.
 
 ## 1. Start clean
 
@@ -44,4 +44,4 @@ A few plain lines: how many games were added, corrections and coaching changes, 
 
 ## Not covered
 
-Done by hand, as before: the Elo settings (`build.py` picks them from every season), the conference non-conference records in `conf_nonconf.json`, TV ratings, logos, and starting a new season (its Division I list and starting Elo come from a full `build.py` run).
+Done by hand, as before: the Elo settings (`build.py` picks them from every season), TV ratings, logos, and starting a new season (its Division I list and starting Elo come from a full `build.py` run).

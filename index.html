@@ -135,7 +135,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.tm.b .tid{flex-direction:row}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}.mybar{justify-content:flex-start}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261224a';</script>
+const DATA_V='20261224b';</script>
 <meta name="description" content="Simulate any two Division I team-seasons since 1949–50, plus every NCAA Tournament bracket since 1940, an all-time bracket, weekly AP polls, Elo history, coaches, rivalries and upsets.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d7a3e'/><text x='16' y='22.5' font-family='Arial,sans-serif' font-size='18' font-weight='800' text-anchor='middle' fill='%23fff'>Cb</text></svg>">
 <meta property="og:type" content="website">
@@ -1068,7 +1068,7 @@ function drawConfChart(){
 
 // today's power conferences traced through their earlier names, by members' record against non-members
 function drawConfNC(D){
-  $('fChNote').textContent="Members' combined record against teams outside the conference each season (overall minus conference record, from Sports-Reference's school pages), for each of today's power conferences traced through its earlier names: the Big Ten was the Western Conference until 1917; the Pac-12 was the PCC, AAWU, Pac-8 and Pac-10; the Big 12 was the Missouri Valley until 1928, then the Big 6, 7 and 8; the ACC line is the Southern Conference until 1953, which also held the future SEC schools until 1932. Lines are 3-season averages; hover for each season.";
+  $('fChNote').textContent="Members' combined record against teams outside the conference each season (overall minus conference record, from Sports-Reference's school pages; this season's counted from the results so far), for each of today's power conferences traced through its earlier names: the Big Ten was the Western Conference until 1917; the Pac-12 was the PCC, AAWU, Pac-8 and Pac-10; the Big 12 was the Missouri Valley until 1928, then the Big 6, 7 and 8; the ACC line is the Southern Conference until 1953, which also held the future SEC schools until 1932. Lines are 3-season averages; hover for each season.";
   const svg=$('fsvg'),W=svg.clientWidth||900,H=svg.clientHeight||300,pad={l:44,r:10,t:10,b:26};
   const raw=POW.map(c=>Object.entries(D[c]||{}).map(([y,x])=>({y:+y,w:x[0],l:x[1],nm:x[2],v:x[0]/(x[0]+x[1])*100})).sort((a,b)=>a.y-b.y));
   const ser=raw.map(s=>s.map((p,i)=>{const nb=s.slice(Math.max(0,i-1),i+2).filter(q=>Math.abs(q.y-p.y)<=1);return{...p,sm:nb.reduce((a,q)=>a+q.v,0)/nb.length}}));
