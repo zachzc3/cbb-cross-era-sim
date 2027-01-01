@@ -59,3 +59,7 @@ python -I scripts/fetch_logos.py raw/logo_extra.json logos
 Bump `DATA_V` in `index.html` after any data change. `raw/` is not committed.
 
 Output: `teams.json`, `seasons.json` (one row per team-season), `polls.json`, `ncaa.json`, `meta.json` and `games/<decade>.json` (loaded on demand: `[yyyymmdd, home, away, home pts, away pts, neutral, kind, home AP rank, away AP rank, home Elo, away Elo, home Elo change]`, teams as indexes into `teams.json`, negative indexes into `meta.others` for non-Division I opponents).
+
+## Watch a game
+
+Under the odds, **Watch a game** plays one simulated game possession by possession, with a shot chart, sped up to between 30 seconds and 15 minutes. It uses the same expected scores as the 10,000 games. The player is shared by all the simulators: `live-game.js` in the zachzc3.github.io repository, loaded from `/live-game.js`.

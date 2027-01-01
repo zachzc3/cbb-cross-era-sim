@@ -157,6 +157,7 @@ const DATA_V='20261229a';</script>
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script defer src="/projects.js" data-project="Cb"></script>
+<script src="/live-game.js?v=1"></script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -552,6 +553,7 @@ function runSim(){
   $('modelNote').textContent=used!==model&&model!=='blend'||(model==='blend'&&used!=='blend')?(used==='pts'?'One of these seasons has no game-by-game data here, so this matchup uses the points rating only.':used==='elo'?'One of these seasons has no points rating, so this matchup uses Elo only.':'Neither rating is available for one of these seasons.'):'';
   $('board').hidden=$('detail').hidden=false;$('status').hidden=true;
   lastSim={margins,a,b,cA,cB};drawHist(lastSim);
+  window.LiveGame&&LiveGame.setup({sport:'basketball',college:true,names:[a.nm,b.nm],years:[a.s,b.s],labels:[sl(a.s),sl(b.s)],colors:[cA,cB],sp,total,sd:M.sd,tsd:13});
   const rows=[['Conference',x=>esc(x.cf||'—')],['Coach',x=>coachTxt(x)],['Record',rec],['AP poll',x=>x.ap0||x.ap||x.apb?`Pre ${x.ap0||'—'} · Final ${x.ap||'—'} · Best ${x.apb||'—'}`:'Unranked'],['NCAA Tournament',x=>x.nr?resTxt(x):(x.s===M.lastSeason?'Season under way':'—')],['Points per game',x=>x.pf!=null?x.pf.toFixed(1):'—'],['Allowed per game',x=>x.pa!=null?x.pa.toFixed(1):'—'],['D-I scoring average',x=>(M.mu[x.s]||0).toFixed(1)],['Offense',x=>fmt1(x.off)],['Defense',x=>fmt1(x.df)],['SRS',x=>fmt1(x.srs)],['Schedule strength',x=>fmt1(x.sos)],['Elo at end',x=>x.e1!=null?Math.round(x.e1):'—'],['Peak Elo',x=>x.pk!=null?Math.round(x.pk):'—']];
   $('tape').innerHTML=`<thead><tr><th></th><th>${logo(a.id)}${sl(a.s)}</th><th>${logo(b.id)}${sl(b.s)}</th></tr></thead><tbody>${rows.map(([k,f])=>`<tr><td>${k}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')}</tbody>`;
 }
